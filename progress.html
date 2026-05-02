@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progress - Time Management & Pomodoro Tracker</title>
+    <link rel="icon" type="image/png" href="pomodorotablogo.png">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/progress.css">
+    <link rel="stylesheet" href="css/tasks.css">
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <div class="logo">
+            <h2>🍅 Pomodoro</h2>
+        </div>
+        
+        <nav class="nav-menu">
+            <a href="dashboard.html" class="nav-item">
+                <span class="icon">📊</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="tasks.html" class="nav-item">
+                <span class="icon">✓</span>
+                <span>Tasks</span>
+            </a>
+            <a href="timer.html" class="nav-item">
+                <span class="icon">⏱️</span>
+                <span>Timer</span>
+            </a>
+            <a href="progress.html" class="nav-item active">
+                <span class="icon">📈</span>
+                <span>Progress</span>
+            </a>
+            <a href="report.html" class="nav-item">
+                <span class="icon">📄</span>
+                <span>Reports</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-profile">
+                <div class="user-avatar">A</div>
+                <div class="user-info">
+                    <p class="user-name">Aiman Hakim</p>
+                    <p class="user-email">aiman@gmail.com</p>
+                </div>
+            </div>
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <h1>Progress Tracker</h1>
+                <p class="current-date" id="currentDate"></p>
+            </div>
+            <div class="header-right">
+                <div class="period-selector">
+                    <button class="period-btn active" data-period="daily">Daily</button>
+                    <button class="period-btn" data-period="weekly">Weekly</button>
+                    <button class="period-btn" data-period="monthly">Monthly</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Progress Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon blue">⏱️</div>
+                <div class="stat-info">
+                    <p class="stat-label">Total Sessions</p>
+                    <h3 class="stat-value" id="totalSessions">24</h3>
+                    <span class="stat-change positive" id="sessionChangeLabel">+15% from last week</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <div class="stat-info">
+                    <p class="stat-label">Completed Tasks</p>
+                    <h3 class="stat-value" id="completedTasks">18</h3>
+                    <span class="stat-change positive" id="taskChangeLabel">+8 from last week</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon purple">📊</div>
+                <div class="stat-info">
+                    <p class="stat-label">Focus Time</p>
+                    <h3 class="stat-value" id="focusTime">600</h3>
+                    <span class="stat-change positive" id="avgChangeLabel">Minutes per day</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon orange">🎯</div>
+                <div class="stat-info">
+                    <p class="stat-label">Daily Average</p>
+                    <h3 class="stat-value" id="dailyAverage">85</h3>
+                    <span class="stat-change positive">Minutes per day</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Chart -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Productivity Trend</h3>
+                <div class="chart-controls">
+                    <select id="chartPeriod" class="chart-select">
+                        <option value="7">Last 7 Days</option>
+                        <option value="14">Last 14 Days</option>
+                        <option value="30">Last 30 Days</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Date Range Selector -->
+                <div class="chart-date-range">
+                    <div>
+                        <label for="progressStartDate">From:</label>
+                        <input type="date" id="progressStartDate">
+                    </div>
+                    <div>
+                        <label for="progressEndDate">To:</label>
+                        <input type="date" id="progressEndDate">
+                    </div>
+                    <button class="btn-apply-range" id="applyDateRange">Apply</button>
+                </div>
+
+                <!-- Pie Chart -->
+                <div class="pie-chart-wrapper">
+                    <div class="pie-canvas-container">
+                        <canvas id="productivityPieChart"></canvas>
+                        <div class="pie-empty-msg" id="pieEmptyMsg">
+                            <span>📊</span>
+                            No session data for this period yet.
+                        </div>
+                    </div>
+                    <!-- Stats below pie -->
+                    <div class="pie-stats-row">
+                        <div class="pie-stat-item work-stat">
+                            <div class="pie-stat-label">
+                                <span class="pie-stat-dot work-dot"></span>Focus Time
+                            </div>
+                            <div class="pie-stat-time" id="pieWorkTimeVal">0m</div>
+                            <div class="pie-stat-pct"  id="pieWorkTimePct">0%</div>
+                        </div>
+                        <div class="pie-stat-item short-stat">
+                            <div class="pie-stat-label">
+                                <span class="pie-stat-dot short-dot"></span>Short Break
+                            </div>
+                            <div class="pie-stat-time" id="pieShortTimeVal">0m</div>
+                            <div class="pie-stat-pct"  id="pieShortTimePct">0%</div>
+                        </div>
+                        <div class="pie-stat-item long-stat">
+                            <div class="pie-stat-label">
+                                <span class="pie-stat-dot long-dot"></span>Long Break
+                            </div>
+                            <div class="pie-stat-time" id="pieLongTimeVal">0m</div>
+                            <div class="pie-stat-pct"  id="pieLongTimePct">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Session History -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Session History</h3>
+                <div class="filter-options">
+                    <select id="sessionFilter" class="session-filter">
+                        <option value="all">All Sessions</option>
+                        <option value="work">Work Sessions</option>
+                        <option value="break">Break Sessions</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="session-list" id="sessionList">
+                    <!-- Session items -->
+                    <div class="session-item work">
+                        <div class="session-icon">⏱️</div>
+                        <div class="session-info">
+                            <p class="session-title">Work Session - FYP Chapter 4</p>
+                            <p class="session-time">Today at 2:30 PM</p>
+                        </div>
+                        <div class="session-duration">25 min</div>
+                    </div>
+
+                    <div class="session-item break">
+                        <div class="session-icon">☕</div>
+                        <div class="session-info">
+                            <p class="session-title">Short Break</p>
+                            <p class="session-time">Today at 2:55 PM</p>
+                        </div>
+                        <div class="session-duration">5 min</div>
+                    </div>
+
+                    <div class="session-item work">
+                        <div class="session-icon">⏱️</div>
+                        <div class="session-info">
+                            <p class="session-title">Work Session - Study for Exam</p>
+                            <p class="session-time">Today at 12:00 PM</p>
+                        </div>
+                        <div class="session-duration">25 min</div>
+                    </div>
+
+                    <div class="session-item work">
+                        <div class="session-icon">⏱️</div>
+                        <div class="session-info">
+                            <p class="session-title">Work Session - Complete Assignment</p>
+                            <p class="session-time">Yesterday at 4:15 PM</p>
+                        </div>
+                        <div class="session-duration">25 min</div>
+                    </div>
+
+                    <div class="session-item break">
+                        <div class="session-icon">🌟</div>
+                        <div class="session-info">
+                            <p class="session-title">Long Break</p>
+                            <p class="session-time">Yesterday at 4:40 PM</p>
+                        </div>
+                        <div class="session-duration">15 min</div>
+                    </div>
+
+                    <div class="session-item work">
+                        <div class="session-icon">⏱️</div>
+                        <div class="session-info">
+                            <p class="session-title">Work Session - Research Paper</p>
+                            <p class="session-time">Yesterday at 10:00 AM</p>
+                        </div>
+                        <div class="session-duration">25 min</div>
+                    </div>
+                </div>
+
+                <!-- Load More Button -->
+                <button class="btn btn-outline btn-block" id="loadMoreBtn">
+                    Load More Sessions
+                </button>
+            </div>
+        </div>
+
+        <!-- Daily Goals -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Daily Goals</h3>
+                <button class="btn btn-outline" id="editGoalsBtn">Edit Goals</button>
+            </div>
+            <div class="card-body">
+                <div class="goals-grid">
+                    <div class="goal-item">
+                        <div class="goal-header">
+                            <span class="goal-label">Sessions Goal</span>
+                            <span class="goal-value">8/10</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 80%"></div>
+                        </div>
+                        <p class="goal-status">2 more sessions to reach your goal</p>
+                    </div>
+
+                    <div class="goal-item">
+                        <div class="goal-header">
+                            <span class="goal-label">Focus Time Goal</span>
+                            <span class="goal-value">200/300 min</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 66%"></div>
+                        </div>
+                        <p class="goal-status">100 minutes remaining</p>
+                    </div>
+
+                    <div class="goal-item completed">
+                        <div class="goal-header">
+                            <span class="goal-label">Tasks Completed</span>
+                            <span class="goal-value">5/5 ✓</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill success" style="width: 100%"></div>
+                        </div>
+                        <p class="goal-status success">Goal achieved! 🎉</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="goalsModal" class="modal">
+        <div class="modal-content" style="max-width:480px;">
+            <div class="modal-header">
+                <h2>Edit Daily Goals</h2>
+                <button class="modal-close" id="closeGoalsModal">&times;</button>
+            </div>
+            <div class="modal-body">
+
+                <p style="color:#718096; font-size:14px; margin-bottom:25px;">
+                    Set your daily targets. These are used to track your progress each day.
+                </p>
+
+                <div class="form-group">
+                    <label for="goalSessions">
+                        ⏱️ Sessions Goal
+                        <span style="font-weight:400; color:#a0aec0; font-size:12px;">— How many Pomodoros per day?</span>
+                    </label>
+                    <input type="number" id="goalSessions" min="1" max="50" value="10"
+                        style="width:100%; padding:12px 15px; border:2px solid #e2e8f0;
+                                border-radius:8px; font-size:16px; font-family:inherit;">
+                </div>
+
+                <div class="form-group">
+                    <label for="goalMinutes">
+                        ⏰ Focus Time Goal (minutes)
+                        <span style="font-weight:400; color:#a0aec0; font-size:12px;">— e.g. 300 = 5 hours</span>
+                    </label>
+                    <input type="number" id="goalMinutes" min="10" max="720" value="300"
+                        style="width:100%; padding:12px 15px; border:2px solid #e2e8f0;
+                                border-radius:8px; font-size:16px; font-family:inherit;">
+                </div>
+
+                <div class="form-group">
+                    <label for="goalTasks">
+                        ✓ Tasks Goal
+                        <span style="font-weight:400; color:#a0aec0; font-size:12px;">— How many tasks to complete per day?</span>
+                    </label>
+                    <input type="number" id="goalTasks" min="1" max="50" value="5"
+                        style="width:100%; padding:12px 15px; border:2px solid #e2e8f0;
+                                border-radius:8px; font-size:16px; font-family:inherit;">
+                </div>
+
+                <!-- Quick presets -->
+                <div style="margin-bottom:20px;">
+                    <p style="font-size:13px; font-weight:600; color:#4a5568; margin-bottom:10px;">Quick Presets:</p>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button class="preset-btn" data-sessions="4"  data-minutes="100" data-tasks="2"
+                                onclick="applyPreset(this)">
+                            😊 Light<br><small>4 sessions / 100 min</small>
+                        </button>
+                        <button class="preset-btn" data-sessions="8"  data-minutes="200" data-tasks="4"
+                                onclick="applyPreset(this)">
+                            💪 Moderate<br><small>8 sessions / 200 min</small>
+                        </button>
+                        <button class="preset-btn" data-sessions="12" data-minutes="300" data-tasks="6"
+                                onclick="applyPreset(this)">
+                            🔥 Intense<br><small>12 sessions / 300 min</small>
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:10px;">
+                    <button class="btn btn-outline" id="cancelGoalsBtn">Cancel</button>
+                    <button class="btn btn-primary" id="saveGoalsBtn">Save Goals</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="js/progress.js"></script>
+</body>
+</html>

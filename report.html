@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Time Management & Pomodoro Tracker</title>
+    <link rel="icon" type="image/png" href="pomodorotablogo.png">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/report.css">
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <div class="logo">
+            <h2>🍅 Pomodoro</h2>
+        </div>
+        
+        <nav class="nav-menu">
+            <a href="dashboard.html" class="nav-item">
+                <span class="icon">📊</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="tasks.html" class="nav-item">
+                <span class="icon">✓</span>
+                <span>Tasks</span>
+            </a>
+            <a href="timer.html" class="nav-item">
+                <span class="icon">⏱️</span>
+                <span>Timer</span>
+            </a>
+            <a href="progress.html" class="nav-item">
+                <span class="icon">📈</span>
+                <span>Progress</span>
+            </a>
+            <a href="report.html" class="nav-item active">
+                <span class="icon">📄</span>
+                <span>Reports</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-profile">
+                <div class="user-avatar">A</div>
+                <div class="user-info">
+                    <p class="user-name">Aiman Hakim</p>
+                    <p class="user-email">aiman@gmail.com</p>
+                </div>
+            </div>
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <h1>Productivity Reports</h1>
+                <p class="current-date" id="currentDate"></p>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-primary" id="generateReportBtn">
+                    <span>📊</span> Generate Report
+                </button>
+                <button class="btn btn-outline" id="exportReportBtn">
+                    <span>💾</span> Export
+                </button>
+            </div>
+        </header>
+
+        <!-- Report Period Selector -->
+        <div class="report-period-selector">
+            <div class="period-input-group">
+                <label for="startDate">From:</label>
+                <input type="date" id="startDate" class="date-input">
+            </div>
+            <div class="period-input-group">
+                <label for="endDate">To:</label>
+                <input type="date" id="endDate" class="date-input">
+            </div>
+            <button class="btn btn-primary btn-sm" id="applyPeriodBtn">Apply</button>
+        </div>
+
+        <!-- Report Summary Cards -->
+        <div class="report-summary">
+            <div class="summary-card">
+                <div class="summary-icon">⏱️</div>
+                <div class="summary-content">
+                    <p class="summary-label">Total Pomodoro Sessions</p>
+                    <h2 class="summary-value" id="reportSessions">96</h2>
+                    <span class="summary-period" id="sessionsPeriod">Last 30 days</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon">⏰</div>
+                <div class="summary-content">
+                    <p class="summary-label">Total Focus Time</p>
+                    <h2 class="summary-value" id="reportFocusTime">40h 00m</h2>
+                    <span class="summary-period" id="focusPeriod">—</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon">✓</div>
+                <div class="summary-content">
+                    <p class="summary-label">Tasks Completed</p>
+                    <h2 class="summary-value" id="reportTasks">72</h2>
+                    <span class="summary-period" id="tasksPeriod">—</span>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-icon">📈</div>
+                <div class="summary-content">
+                    <p class="summary-label">Productivity Score</p>
+                    <h2 class="summary-value" id="reportScore">87%</h2>
+                    <span class="summary-period" id="scorePeriod">Active days ratio</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Productivity This Week -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Productivity This Week</h3>
+                <span class="info-badge">Most productive: —</span>
+            </div>
+            <div class="card-body">
+                <p id="weekRangeLabel" style="color:#718096; font-size:13px; margin-bottom:16px;"></p>
+                <div style="position:relative; height:350px;">
+                    <canvas id="weekBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Task Performance -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Task Performance Summary</h3>
+            </div>
+            <div class="card-body">
+                <div class="performance-grid">
+                    <div class="performance-item">
+                        <div class="performance-header">
+                            <h4>FYP Chapter 4</h4>
+                            <span class="badge high">High Priority</span>
+                        </div>
+                        <div class="performance-stats">
+                            <div class="stat">
+                                <span class="stat-label">Sessions:</span>
+                                <span class="stat-value">12</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-label">Time:</span>
+                                <span class="stat-value">300 min</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-label">Status:</span>
+                                <span class="stat-value status-pending">In Progress</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="performance-item">
+                        <div class="performance-header">
+                            <h4>Study for Exam</h4>
+                            <span class="badge medium">Medium Priority</span>
+                        </div>
+                        <div class="performance-stats">
+                            <div class="stat">
+                                <span class="stat-label">Sessions:</span>
+                                <span class="stat-value">8</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-label">Time:</span>
+                                <span class="stat-value">200 min</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-label">Status:</span>
+                                <span class="stat-value status-pending">In Progress</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="performance-item">
+                        <div class="performance-header">
+                            <h4>Complete Assignment</h4>
+                            <span class="badge low">Low Priority</span>
+                        </div>
+                        <div class="performance-stats">
+                            <div class="stat">
+                                <span class="stat-label">Sessions:</span>
+                                <span class="stat-value">6</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-label">Time:</span>
+                                <span class="stat-value">150 min</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-label">Status:</span>
+                                <span class="stat-value status-completed">Completed</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Insights & Recommendations -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Insights & Recommendations</h3>
+            </div>
+            <div class="card-body">
+                <div class="insights-list">
+                    <div class="insight-item positive">
+                        <div class="insight-icon">✨</div>
+                        <div class="insight-content">
+                            <h4>Great Progress!</h4>
+                            <p>You've completed 15% more Pomodoro sessions compared to last month. Keep up the excellent work!</p>
+                        </div>
+                    </div>
+
+                    <div class="insight-item info">
+                        <div class="insight-icon">💡</div>
+                        <div class="insight-content">
+                            <h4>Peak Performance Time</h4>
+                            <p>Your most productive hours are between 2 PM - 4 PM. Consider scheduling important tasks during this time.</p>
+                        </div>
+                    </div>
+
+                    <div class="insight-item warning">
+                        <div class="insight-icon">⚠️</div>
+                        <div class="insight-content">
+                            <h4>Weekend Activity</h4>
+                            <p>Your weekend productivity is 60% lower than weekdays. Try maintaining consistency throughout the week.</p>
+                        </div>
+                    </div>
+
+                    <div class="insight-item positive">
+                        <div class="insight-icon">🎯</div>
+                        <div class="insight-content">
+                            <h4>Task Completion Rate</h4>
+                            <p>Excellent! You're maintaining a 75% task completion rate, which is above average.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="js/report.js"></script>
+</body>
+</html>

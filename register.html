@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Time Management & Pomodoro Tracker</title>
+    <link rel="icon" type="image/png" href="pomodorotablogo.png">
+    <link rel="stylesheet" href="css/register.css">
+</head>
+<body>
+    <div class="register-container">
+        <div class="register-header">
+            <h1>Create Account</h1>
+            <p>Join Time Management & Pomodoro Tracker</p>
+        </div>
+        
+        <div class="register-body">
+            <!-- Alert messages -->
+            <div id="alertBox" class="alert"></div>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="fullName">Full Name</label>
+                    <input type="text" id="fullName" name="fullName" placeholder="Enter your full name" required>
+                    <span class="error-message" id="nameError">Name must be at least 2 characters</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="Enter your email" required>
+                    <span class="error-message" id="emailError">Please enter a valid email address</span>
+                    <span class="success-message" id="emailSuccess">Email looks good!</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" placeholder="Create a password" required>
+                        <button type="button" class="toggle-password" id="togglePassword" title="Show/hide password">
+                            👁
+                        </button>
+                    </div>
+                    <div class="password-strength" id="passwordStrength">
+                        <div class="password-strength-bar" id="strengthBar"></div>
+                    </div>
+                    <span class="password-strength-text" id="strengthText"></span>
+                    <span class="error-message" id="passwordError">Password must be at least 6 characters</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm your password" required>
+                        <button type="button" class="toggle-password" id="toggleConfirmPassword" title="Show/hide password">
+                            👁
+                        </button>
+                    </div>
+                    <span class="error-message" id="confirmError">Passwords do not match</span>
+                    <span class="success-message" id="confirmSuccess">Passwords match!</span>
+                </div>
+
+                <div class="terms-checkbox">
+                    <input type="checkbox" id="agreeTerms" name="agreeTerms" required>
+                    <label for="agreeTerms">
+                        I agree to the <a href="#" target="_blank">Terms and Conditions</a> and <a href="#" target="_blank">Privacy Policy</a>
+                    </label>
+                </div>
+
+                <button type="submit" class="register-btn">Create Account</button>
+            </form>
+
+            <div class="login-link">
+                Already have an account? <a href="login.html">Login here</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Verification Modal (shown after successful registration) -->
+    <div class="modal-overlay" id="verifyModal">
+        <div class="modal-box">
+            <div class="modal-header" style="background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);">
+                <h2>Verify Your Email</h2>
+                <p id="verifySubtitle">A 6-digit code was sent to your email address</p>
+            </div>
+            <div class="modal-body">
+                <div class="modal-alert" id="verifyAlert"></div>
+                <p style="font-size:13px;color:#718096;margin-bottom:16px;text-align:center;">
+                    Sent to <strong id="verifyEmailDisplay"></strong>
+                </p>
+                <div class="otp-inputs" id="verifyOtpInputs">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                </div>
+                <button class="modal-btn" id="verifySubmitBtn" style="margin-top:18px;">Verify Email</button>
+                <div class="resend-row">
+                    Didn't get it? <span class="resend-link" id="verifyResendLink">Resend code</span>
+                    <span id="verifyResendTimer"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; justify-content:center; align-items:center; padding:20px; }
+        .modal-overlay.active { display:flex; }
+        .modal-box { background:#fff; border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,0.3); width:100%; max-width:380px; overflow:hidden; animation:slideIn 0.3s ease-out; }
+        .modal-header { padding:28px 28px 20px; color:#fff; }
+        .modal-header h2 { font-size:20px; margin-bottom:4px; }
+        .modal-header p  { font-size:13px; opacity:0.88; }
+        .modal-body { padding:28px; }
+        .otp-inputs { display:flex; gap:10px; justify-content:center; margin-bottom:6px; }
+        .otp-inputs input { width:44px; height:52px; text-align:center; font-size:22px; font-weight:700; border:2px solid #e2e8f0; border-radius:10px; padding:0; transition:border-color 0.25s; }
+        .otp-inputs input:focus { outline:none; border-color:#48bb78; box-shadow:0 0 0 3px rgba(72,187,120,0.15); }
+        .modal-alert { padding:10px 14px; border-radius:7px; font-size:13px; margin-bottom:16px; display:none; }
+        .modal-alert.show { display:block; }
+        .modal-alert.success { background:#c6f6d5; color:#22543d; border:1px solid #9ae6b4; }
+        .modal-alert.error   { background:#fed7d7; color:#742a2a; border:1px solid #fc8181; }
+        .modal-btn { width:100%; padding:13px; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; background:linear-gradient(135deg,#48bb78,#38a169); color:#fff; margin-bottom:10px; transition:transform 0.15s, box-shadow 0.15s; }
+        .modal-btn:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 4px 14px rgba(72,187,120,0.4); }
+        .modal-btn:disabled { opacity:0.65; cursor:not-allowed; }
+        .resend-row { text-align:center; font-size:13px; color:#718096; margin-top:12px; }
+        .resend-link { color:#48bb78; cursor:pointer; font-weight:600; }
+        .resend-link.disabled { color:#a0aec0; cursor:default; pointer-events:none; }
+    </style>
+
+    <script src="js/register.js"></script>
+    <script src="js/verify_email.js"></script>
+</body>
+</html>
