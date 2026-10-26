@@ -1,7 +1,11 @@
 <?php
+ob_start();
+error_reporting(0);
+ini_set('display_errors', '0');
+
 // ============================================
 // Tasks API
-// Time Management and Pomodoro Tracker
+// // Time Management and Pomodoro Tracker
 // GET    → fetch all tasks for logged-in user
 // POST   → create new task
 // PUT    → update task (edit or mark complete)
@@ -10,11 +14,12 @@
 
 require_once __DIR__ . '/config.php';
 
-setJsonHeaders();
-
 $userId = requireAuth();
+
+setJsonHeaders();
 $method = $_SERVER['REQUEST_METHOD'];
-$conn   = getConnection();
+
+$conn = getConnection();
 
 // GET - Fetch tasks with optional date range
 if ($method === 'GET') {
@@ -22,6 +27,7 @@ if ($method === 'GET') {
     $startDate = $_GET['startDate'] ?? null;
     $endDate   = $_GET['endDate']   ?? null;
 
+    // Validate date formats if provided
     $useRange = false;
     if ($startDate && $endDate &&
         preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate) &&
@@ -30,6 +36,7 @@ if ($method === 'GET') {
         $useRange = true;
     }
 
+    // Build WHERE clauses
     $statusClause = '';
     $rangeClause  = '';
 
@@ -38,6 +45,9 @@ if ($method === 'GET') {
     }
 
     if ($useRange) {
+        // For pending tasks filter by deadline or createdAt in range
+        // For completed tasks filter by completedAt in range
+        // For all tasks, use createdAt in range
         if ($filter === 'completed') {
             $rangeClause = 'AND DATE(completedAt) BETWEEN ? AND ?';
         } else {
@@ -55,6 +65,7 @@ if ($method === 'GET') {
 
     $stmt = $conn->prepare($sql);
 
+    // Bind params dynamically based on what filters are active
     if ($filter !== 'all' && $useRange) {
         $stmt->bind_param('isss', $userId, $filter, $startDate, $endDate);
     } elseif ($filter !== 'all') {
@@ -74,6 +85,7 @@ if ($method === 'GET') {
     }
     $stmt->close();
 
+    // Summary counts (always counts all tasks regardless of date filter)
     $countStmt = $conn->prepare(
         'SELECT
             COUNT(*) as total,
@@ -103,7 +115,7 @@ if ($method === 'GET') {
 if ($method === 'POST') {
     $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
 
-    $title       = trim($input['title']       ?? '');
+    $title       = trim($input['title'] ?? '');
     $description = trim($input['description'] ?? '');
     $priority    = $input['priority'] ?? 'medium';
     $deadline    = $input['deadline'] ?? null;
@@ -115,6 +127,7 @@ if ($method === 'POST') {
 
     $validPriorities = ['high', 'medium', 'low'];
     if (!in_array($priority, $validPriorities)) $priority = 'medium';
+
     if ($deadline && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $deadline)) $deadline = null;
 
     $stmt = $conn->prepare(
@@ -138,6 +151,7 @@ if ($method === 'POST') {
 // PUT - Update task
 if ($method === 'PUT') {
     $input = json_decode(file_get_contents('php://input'), true);
+
     if (!$input) { $conn->close(); sendResponse(false, 'Invalid request data.'); }
 
     $taskId = intval($input['taskId'] ?? 0);
@@ -163,7 +177,7 @@ if ($method === 'PUT') {
         );
         $stmt->bind_param('ssii', $newStatus, $completedAt, $taskId, $userId);
     } else {
-        $title       = trim($input['title']       ?? '');
+        $title       = trim($input['title'] ?? '');
         $description = trim($input['description'] ?? '');
         $priority    = $input['priority'] ?? 'medium';
         $deadline    = $input['deadline'] ?? null;
@@ -189,6 +203,7 @@ if ($method === 'PUT') {
 // DELETE - Delete a task
 if ($method === 'DELETE') {
     $taskId = intval($_GET['taskId'] ?? 0);
+
     if (!$taskId) { $conn->close(); sendResponse(false, 'Task ID is required.'); }
 
     $stmt = $conn->prepare('DELETE FROM `task` WHERE taskID = ? AND userID = ?');

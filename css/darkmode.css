@@ -1,0 +1,259 @@
+/* ============================================
+   Dark Mode Overrides
+   Time Management and Pomodoro Tracker
+   Include on every page AFTER the page CSS
+   ============================================ */
+
+#darkModeToggle {
+    width: 100%;
+    padding: 10px 16px;
+    margin-bottom: 8px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.08);
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s;
+}
+#darkModeToggle:hover { background: rgba(255,255,255,0.15); }
+
+/* ---- Variables ---- */
+html.dark-mode {
+    --dm-bg:         #1a202c;
+    --dm-surface:    #2d3748;
+    --dm-surface2:   #4a5568;
+    --dm-text:       #e2e8f0;
+    --dm-muted:      #a0aec0;
+    --dm-border:     #4a5568;
+    --dm-card-bg:    #2d3748;
+    --dm-input-bg:   #1a202c;
+    --dm-item-bg:    #374151;
+    --dm-item-hover: #3d4a5c;
+    --dm-shadow:     rgba(0,0,0,0.4);
+}
+
+/* ---- Body & layout ---- */
+html.dark-mode body           { background: var(--dm-bg) !important; color: var(--dm-text) !important; }
+html.dark-mode .main-content  { background: var(--dm-bg) !important; }
+html.dark-mode .header        { background: var(--dm-bg) !important; border-bottom-color: var(--dm-border) !important; }
+
+/* ---- Sidebar ---- */
+html.dark-mode .sidebar                    { background: var(--dm-bg) !important; border-right: 1px solid var(--dm-border) !important; }
+html.dark-mode .sidebar .logo h2           { color: var(--dm-text) !important; }
+html.dark-mode .nav-item                   { color: var(--dm-muted) !important; }
+html.dark-mode .nav-item:hover,
+html.dark-mode .nav-item.active            { background: rgba(255,255,255,0.08) !important; color: #fff !important; }
+html.dark-mode .nav-item span              { color: inherit !important; }
+html.dark-mode .user-name                  { color: var(--dm-text) !important; }
+html.dark-mode .user-email                 { color: var(--dm-muted) !important; }
+html.dark-mode .logout-btn                 { background: rgba(255,255,255,0.08) !important; color: var(--dm-text) !important; }
+html.dark-mode .logout-btn:hover           { background: rgba(255,255,255,0.16) !important; }
+
+/* ---- Typography ---- */
+html.dark-mode h1, html.dark-mode h2,
+html.dark-mode h3, html.dark-mode h4      { color: var(--dm-text) !important; }
+html.dark-mode p                           { color: var(--dm-muted) !important; }
+html.dark-mode label                       { color: var(--dm-muted) !important; }
+html.dark-mode .current-date              { color: var(--dm-muted) !important; }
+
+/* Preserve color on buttons, badges, active/interactive spans */
+html.dark-mode .btn span,
+html.dark-mode .btn-primary span,
+html.dark-mode .btn-outline span,
+html.dark-mode .badge span,
+html.dark-mode .stat-change span          { color: inherit !important; }
+
+/* ---- Cards (all types) ---- */
+html.dark-mode .card,
+html.dark-mode .stat-card,
+html.dark-mode .task-card,
+html.dark-mode .timer-card,
+html.dark-mode .settings-card,
+html.dark-mode .progress-card,
+html.dark-mode .chart-card,
+html.dark-mode .report-card,
+html.dark-mode .summary-card,
+html.dark-mode .insight-card              { background: var(--dm-card-bg) !important; box-shadow: 0 2px 8px var(--dm-shadow) !important; }
+html.dark-mode .card-header               { background: var(--dm-card-bg) !important; border-bottom-color: var(--dm-border) !important; }
+html.dark-mode .card-body                 { background: var(--dm-card-bg) !important; }
+
+/* ---- Stat card icons ---- */
+html.dark-mode .stat-icon.blue            { background: rgba(102,126,234,0.2) !important; }
+html.dark-mode .stat-icon.green           { background: rgba(72,187,120,0.2)  !important; }
+html.dark-mode .stat-icon.purple          { background: rgba(159,122,234,0.2) !important; }
+html.dark-mode .stat-icon.orange          { background: rgba(246,173,85,0.2)  !important; }
+html.dark-mode .stat-label                { color: var(--dm-muted) !important; }
+html.dark-mode .stat-value                { color: var(--dm-text) !important; }
+html.dark-mode .stat-change               { color: var(--dm-muted) !important; }
+html.dark-mode .stat-change.positive      { color: #68d391 !important; }
+html.dark-mode .stat-change.negative      { color: #fc8181 !important; }
+html.dark-mode .stat-change.neutral       { color: var(--dm-muted) !important; }
+
+/* ---- Buttons ---- */
+html.dark-mode .btn-outline               { background: transparent !important; border-color: var(--dm-border) !important; color: var(--dm-text) !important; }
+html.dark-mode .btn-outline:hover         { background: rgba(255,255,255,0.08) !important; color: #fff !important; }
+
+/* Period/filter toggle buttons */
+html.dark-mode .overview-period-btn       { background: var(--dm-surface) !important; border-color: var(--dm-border) !important; color: var(--dm-muted) !important; }
+html.dark-mode .overview-period-btn.active,
+html.dark-mode .overview-period-btn:hover { background: linear-gradient(135deg,#667eea,#764ba2) !important; border-color: #667eea !important; color: #fff !important; }
+
+/* Tasks page filter tabs (image 2) */
+html.dark-mode .filter-tab                { background: var(--dm-surface) !important; border-color: var(--dm-border) !important; color: var(--dm-muted) !important; }
+html.dark-mode .filter-tab:hover          { border-color: #667eea !important; color: #a3bffa !important; }
+html.dark-mode .filter-tab.active         { background: linear-gradient(135deg,#667eea,#764ba2) !important; color: #fff !important; border-color: transparent !important; }
+
+/* Progress page period tabs */
+html.dark-mode .period-selector           { background: var(--dm-surface) !important; box-shadow: 0 2px 8px var(--dm-shadow) !important; }
+html.dark-mode .period-tab,
+html.dark-mode .period-btn                { background: transparent !important; border: none !important; color: var(--dm-muted) !important; }
+html.dark-mode .period-btn:hover          { background: rgba(255,255,255,0.08) !important; color: var(--dm-text) !important; }
+html.dark-mode .period-tab.active,
+html.dark-mode .period-btn.active         { background: linear-gradient(135deg,#667eea,#764ba2) !important; color: #fff !important; }
+
+/* ---- Inputs & selects ---- */
+html.dark-mode input,
+html.dark-mode select,
+html.dark-mode textarea                   { background: var(--dm-input-bg) !important; border-color: var(--dm-border) !important; color: var(--dm-text) !important; }
+html.dark-mode input::placeholder         { color: var(--dm-muted) !important; }
+html.dark-mode input:focus,
+html.dark-mode select:focus               { border-color: #667eea !important; outline-color: #667eea !important; }
+html.dark-mode input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) brightness(0.8); }
+
+/* ---- Dashboard: activity items (image 1 - white bg) ---- */
+html.dark-mode .activity-item             { background: var(--dm-item-bg) !important; }
+html.dark-mode .activity-item:hover       { background: var(--dm-item-hover) !important; }
+html.dark-mode .activity-title            { color: var(--dm-text) !important; }
+html.dark-mode .activity-time,
+html.dark-mode .activity-duration         { color: var(--dm-muted) !important; }
+html.dark-mode .activity-icon.work        { background: rgba(102,126,234,0.25) !important; }
+html.dark-mode .activity-icon.task        { background: rgba(72,187,120,0.25)  !important; }
+html.dark-mode .activity-icon.break       { background: rgba(246,173,85,0.25)  !important; }
+
+/* ---- Dashboard: task list items ---- */
+html.dark-mode .task-item                 { border-bottom-color: var(--dm-border) !important; }
+html.dark-mode .task-item:hover           { background: rgba(255,255,255,0.04) !important; }
+html.dark-mode .task-title,
+html.dark-mode .task-label                { color: var(--dm-text) !important; }
+html.dark-mode .task-item.completed .task-title { color: var(--dm-muted) !important; }
+html.dark-mode .task-checkbox             { accent-color: #667eea; }
+
+/* ---- Tasks page: filter & stats (image 2 - white bg) ---- */
+html.dark-mode .task-date-filter          { background: var(--dm-card-bg) !important; border-color: var(--dm-border) !important; box-shadow: 0 2px 8px var(--dm-shadow) !important; }
+html.dark-mode .task-date-filter label    { color: var(--dm-muted) !important; }
+html.dark-mode .task-date-filter .btn-clear { background: var(--dm-surface) !important; border-color: var(--dm-border) !important; color: var(--dm-muted) !important; }
+html.dark-mode .task-date-filter .btn-clear:hover { border-color: #fc8181 !important; color: #fc8181 !important; }
+html.dark-mode .tasks-summary             { background: var(--dm-card-bg) !important; box-shadow: 0 2px 8px var(--dm-shadow) !important; }
+html.dark-mode .summary-label            { color: var(--dm-muted) !important; }
+html.dark-mode .summary-value            { color: var(--dm-text) !important; }
+html.dark-mode .summary-item             { border-right-color: var(--dm-border) !important; }
+
+/* Tasks list cards */
+html.dark-mode .task-card-item,
+html.dark-mode .task-list-item            { background: var(--dm-item-bg) !important; border-color: var(--dm-border) !important; }
+html.dark-mode .task-card-item:hover,
+html.dark-mode .task-list-item:hover      { background: var(--dm-item-hover) !important; }
+html.dark-mode .task-title-text           { color: var(--dm-text) !important; }
+html.dark-mode .task-date,
+html.dark-mode .task-meta                 { color: var(--dm-muted) !important; }
+
+/* ---- Timer page: session-info + task-selector (image 3 - white bg) ---- */
+html.dark-mode .session-info              { background: var(--dm-card-bg) !important; box-shadow: 0 2px 8px var(--dm-shadow) !important; }
+html.dark-mode .info-label                { color: var(--dm-muted) !important; }
+html.dark-mode .info-value                { color: var(--dm-text) !important; }
+html.dark-mode .task-selector             { background: var(--dm-card-bg) !important; box-shadow: 0 2px 8px var(--dm-shadow) !important; }
+html.dark-mode .task-selector label       { color: var(--dm-muted) !important; }
+html.dark-mode .task-select               { background: var(--dm-input-bg) !important; border-color: var(--dm-border) !important; color: var(--dm-text) !important; }
+html.dark-mode .settings-card             { background: var(--dm-card-bg) !important; }
+html.dark-mode .settings-label           { color: var(--dm-muted) !important; }
+html.dark-mode .mode-btn                  { background: var(--dm-surface) !important; border-color: var(--dm-border) !important; color: var(--dm-muted) !important; }
+html.dark-mode .mode-btn:hover            { border-color: #667eea !important; color: #a3bffa !important; }
+html.dark-mode .mode-btn.active           { background: linear-gradient(135deg,#667eea,#764ba2) !important; color: #fff !important; border-color: transparent !important; }
+html.dark-mode .reset-btn                 { background: var(--dm-surface) !important; border-color: var(--dm-border) !important; color: var(--dm-muted) !important; }
+html.dark-mode .reset-btn:hover           { border-color: #fc8181 !important; color: #fc8181 !important; }
+
+/* ---- Progress page: date filter (image 4 - white bg) ---- */
+html.dark-mode .chart-date-range          { background: var(--dm-surface) !important; border-color: var(--dm-border) !important; }
+html.dark-mode .chart-date-range label    { color: var(--dm-muted) !important; }
+
+/* ---- Progress page: session history items (image 5 - white bg) ---- */
+html.dark-mode .session-item              { background: var(--dm-item-bg) !important; }
+html.dark-mode .session-item:hover        { background: var(--dm-item-hover) !important; }
+html.dark-mode .session-title             { color: var(--dm-text) !important; }
+html.dark-mode .session-time,
+html.dark-mode .session-duration          { color: var(--dm-muted) !important; }
+
+/* ---- Progress page: daily goals (image 6 - white bg) ---- */
+html.dark-mode .goal-item                 { background: var(--dm-item-bg) !important; }
+html.dark-mode .goal-item:hover           { background: var(--dm-item-hover) !important; }
+html.dark-mode .goal-item.completed       { background: rgba(72,187,120,0.12) !important; }
+html.dark-mode .goal-label                { color: var(--dm-text) !important; }
+html.dark-mode .goal-title,
+html.dark-mode .goal-header h3,
+html.dark-mode .goal-header h4            { color: var(--dm-text) !important; }
+html.dark-mode .goal-value                { color: #a3bffa !important; }
+html.dark-mode .goal-item.completed .goal-value { color: #68d391 !important; }
+html.dark-mode .goal-status               { color: var(--dm-muted) !important; }
+html.dark-mode .goal-status.success       { color: #68d391 !important; }
+html.dark-mode .goal-hint                 { color: var(--dm-muted) !important; }
+html.dark-mode .progress-bar              { background: var(--dm-surface2) !important; }
+
+/* ---- Report page ---- */
+html.dark-mode .report-period-selector   { background: var(--dm-card-bg) !important; border-color: var(--dm-border) !important; box-shadow: 0 2px 8px var(--dm-shadow) !important; }
+html.dark-mode .period-input-group label  { color: var(--dm-muted) !important; }
+html.dark-mode .date-input                { background: var(--dm-input-bg) !important; border-color: var(--dm-border) !important; color: var(--dm-text) !important; }
+html.dark-mode .info-badge                { background: rgba(102,126,234,0.15) !important; color: #a3bffa !important; border-color: rgba(102,126,234,0.3) !important; }
+html.dark-mode .summary-value             { color: var(--dm-text) !important; }
+html.dark-mode .summary-label             { color: var(--dm-muted) !important; }
+html.dark-mode .summary-period            { color: var(--dm-muted) !important; }
+html.dark-mode .summary-period.success    { color: #68d391 !important; }
+html.dark-mode .summary-period.negative   { color: #fc8181 !important; font-weight: 600; }
+html.dark-mode .performance-item          { background: var(--dm-item-bg) !important; border-color: var(--dm-border) !important; }
+html.dark-mode .performance-item:hover    { background: var(--dm-item-hover) !important; }
+html.dark-mode .performance-header h4     { color: var(--dm-text) !important; }
+html.dark-mode .stat-label                { color: var(--dm-muted) !important; }
+html.dark-mode .stat-value.status-completed { color: #68d391 !important; }
+html.dark-mode .stat-value.status-pending   { color: #f6ad55 !important; }
+
+/* Insight items */
+html.dark-mode .insight-item              { background: var(--dm-item-bg) !important; border-color: var(--dm-border) !important; }
+html.dark-mode .insight-item.positive     { background: rgba(72,187,120,0.1) !important; border-color: rgba(72,187,120,0.3) !important; }
+html.dark-mode .insight-item.info         { background: rgba(102,126,234,0.1) !important; border-color: rgba(102,126,234,0.3) !important; }
+html.dark-mode .insight-item.warning      { background: rgba(246,173,85,0.1) !important; border-color: rgba(246,173,85,0.3) !important; }
+html.dark-mode .insight-content h4        { color: var(--dm-text) !important; }
+html.dark-mode .insight-content p         { color: var(--dm-muted) !important; }
+
+/* ---- Tables ---- */
+html.dark-mode table      { background: var(--dm-card-bg) !important; }
+html.dark-mode th         { background: var(--dm-surface2) !important; color: var(--dm-text) !important; }
+html.dark-mode td         { border-color: var(--dm-border) !important; color: var(--dm-muted) !important; }
+html.dark-mode tr:hover   { background: rgba(255,255,255,0.04) !important; }
+
+/* ---- Modals ---- */
+html.dark-mode .modal-box,
+html.dark-mode .modal-body,
+html.dark-mode .modal-content             { background: var(--dm-card-bg) !important; color: var(--dm-text) !important; }
+html.dark-mode .modal-form-group input    { background: var(--dm-input-bg) !important; }
+html.dark-mode .modal-form-group label    { color: var(--dm-muted) !important; }
+
+/* ---- Misc ---- */
+html.dark-mode .badge     { opacity: 0.9; }
+html.dark-mode hr         { border-color: var(--dm-border) !important; }
+html.dark-mode .divider   { background: var(--dm-border) !important; }
+html.dark-mode canvas     { background: transparent !important; }
+html.dark-mode .timer-display             { color: var(--dm-text) !important; }
+
+/* Load More button */
+html.dark-mode .load-more-btn,
+html.dark-mode #loadMoreSessions          { background: var(--dm-surface) !important; border-color: var(--dm-border) !important; color: var(--dm-text) !important; }
+html.dark-mode .load-more-btn:hover,
+html.dark-mode #loadMoreSessions:hover    { background: var(--dm-surface2) !important; }
+
+/* Scrollbars */
+html.dark-mode ::-webkit-scrollbar        { width: 6px; }
+html.dark-mode ::-webkit-scrollbar-track  { background: var(--dm-bg); }
+html.dark-mode ::-webkit-scrollbar-thumb  { background: var(--dm-surface2); border-radius: 3px; }
+html.dark-mode ::-webkit-scrollbar-thumb:hover { background: #718096; }

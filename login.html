@@ -6,198 +6,52 @@
     <title>Login - Time Management & Pomodoro Tracker</title>
     <link rel="icon" type="image/png" href="pomodorotablogo.png">
     <link rel="stylesheet" href="css/login.css">
-    <style>
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.55);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-        .modal-overlay.active { display: flex; }
-        .modal-box {
-            background: #fff;
-            border-radius: 16px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            width: 100%;
-            max-width: 380px;
-            overflow: hidden;
-            animation: slideIn 0.3s ease-out;
-        }
-        .modal-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 28px 28px 20px;
-            color: #fff;
-        }
-        .modal-header h2 { font-size: 20px; margin-bottom: 4px; }
-        .modal-header p  { font-size: 13px; opacity: 0.88; line-height: 1.4; }
-        .modal-body { padding: 28px; }
-        .modal-step { display: none; }
-        .modal-step.active { display: block; }
-        .step-indicator { display: flex; gap: 6px; margin-bottom: 20px; }
-        .step-dot { width: 8px; height: 8px; border-radius: 50%; background: #e2e8f0; transition: background 0.3s; }
-        .step-dot.done { background: #667eea; }
-        .modal-form-group { margin-bottom: 18px; }
-        .modal-form-group label { display: block; font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 6px; }
-        .modal-form-group input { width: 100%; padding: 11px 14px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px; transition: border-color 0.25s; }
-        .modal-form-group input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.12); }
-        .otp-inputs { display: flex; gap: 10px; justify-content: center; margin-bottom: 6px; }
-        .otp-inputs input { width: 44px; height: 52px; text-align: center; font-size: 22px; font-weight: 700; border: 2px solid #e2e8f0; border-radius: 10px; padding: 0; transition: border-color 0.25s; }
-        .otp-inputs input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.12); }
-        .modal-alert { padding: 10px 14px; border-radius: 7px; font-size: 13px; margin-bottom: 16px; display: none; }
-        .modal-alert.show { display: block; }
-        .modal-alert.success { background: #c6f6d5; color: #22543d; border: 1px solid #9ae6b4; }
-        .modal-alert.error   { background: #fed7d7; color: #742a2a; border: 1px solid #fc8181; }
-        .modal-btn { width: 100%; padding: 13px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; margin-bottom: 10px; }
-        .modal-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(102,126,234,0.4); }
-        .modal-btn:disabled { opacity: 0.65; cursor: not-allowed; }
-        .modal-back-link { display: block; text-align: center; font-size: 13px; color: #718096; cursor: pointer; text-decoration: underline; margin-top: 4px; }
-        .resend-row { text-align: center; font-size: 13px; color: #718096; margin-top: 12px; }
-        .resend-link { color: #667eea; cursor: pointer; font-weight: 600; }
-        .resend-link.disabled { color: #a0aec0; cursor: default; pointer-events: none; }
-        .pw-strength-bar { height: 4px; border-radius: 2px; margin-top: 6px; background: #e2e8f0; overflow: hidden; }
-        .pw-strength-fill { height: 100%; width: 0; transition: width 0.3s, background 0.3s; border-radius: 2px; }
-        .pw-hint { font-size: 11px; color: #718096; margin-top: 4px; }
-    </style>
 </head>
 <body>
     <div class="login-container">
         <div class="login-header">
             <h1>Welcome Back!</h1>
-            <p>Time Management &amp; Pomodoro Tracker</p>
+            <p>Time Management & Pomodoro Tracker</p>
         </div>
         <div class="login-body">
+            <!-- Alert messages -->
             <div id="alertBox" class="alert"></div>
+
             <form id="loginForm">
                 <div class="form-group">
                     <label for="email">Email Address</label>
                     <input type="email" id="email" name="email" placeholder="Enter your email" required>
                     <span class="error-message" id="emailError">Please enter a valid email address</span>
                 </div>
+
                 <div class="form-group">
                     <label for="password">Password</label>
                     <div class="password-wrapper">
                         <input type="password" id="password" name="password" placeholder="Enter your password" required>
-                        <button type="button" class="toggle-password" id="togglePassword" title="Show/hide password">👁</button>
+                        <button type="button" class="toggle-password" id="togglePassword" title="Show/hide password">
+                            👁
+                        </button>
                     </div>
                     <span class="error-message" id="passwordError">Password must be at least 6 characters</span>
                 </div>
+
                 <div class="remember-forgot">
                     <label class="remember-me">
                         <input type="checkbox" id="rememberMe" name="rememberMe">
                         <span>Remember me</span>
                     </label>
-                    <a href="#" class="forgot-password" id="forgotPasswordLink">Forgot Password?</a>
+                    <a href="#" class="forgot-password">Forgot Password?</a>
                 </div>
+
                 <button type="submit" class="login-btn">Login</button>
             </form>
+
             <div class="signup-link">
                 Don't have an account? <a href="register.html">Sign up here</a>
             </div>
         </div>
     </div>
 
-    <!-- Forgot Password Modal -->
-    <div class="modal-overlay" id="forgotModal">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h2 id="modalTitle">Forgot Password</h2>
-                <p id="modalSubtitle">Enter your email to receive a reset code</p>
-            </div>
-            <div class="modal-body">
-                <div class="step-indicator">
-                    <div class="step-dot done" id="dot1"></div>
-                    <div class="step-dot"      id="dot2"></div>
-                    <div class="step-dot"      id="dot3"></div>
-                </div>
-                <div class="modal-alert" id="modalAlert"></div>
-
-                <!-- Step 1: Email -->
-                <div class="modal-step active" id="fpStep1">
-                    <div class="modal-form-group">
-                        <label for="fpEmail">Email Address</label>
-                        <input type="email" id="fpEmail" placeholder="your@email.com">
-                    </div>
-                    <button class="modal-btn" id="fpSendBtn">Send Reset Code</button>
-                    <span class="modal-back-link" id="fpCancelBtn">Cancel</span>
-                </div>
-
-                <!-- Step 2: OTP -->
-                <div class="modal-step" id="fpStep2">
-                    <p style="font-size:13px;color:#718096;margin-bottom:16px;">
-                        A 6-digit code was sent to <strong id="fpEmailDisplay"></strong>
-                    </p>
-                    <div class="otp-inputs" id="fpOtpInputs">
-                        <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                        <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                    </div>
-                    <button class="modal-btn" id="fpVerifyBtn">Verify Code</button>
-                    <div class="resend-row">
-                        Didn't get it? <span class="resend-link" id="fpResendLink">Resend code</span>
-                        <span id="fpResendTimer"></span>
-                    </div>
-                    <span class="modal-back-link" id="fpBackToStep1">← Change email</span>
-                </div>
-
-                <!-- Step 3: New password -->
-                <div class="modal-step" id="fpStep3">
-                    <div class="modal-form-group">
-                        <label for="fpNewPassword">New Password</label>
-                        <div class="password-wrapper">
-                            <input type="password" id="fpNewPassword" placeholder="At least 6 characters">
-                            <button type="button" class="toggle-password" id="fpTogglePw">👁</button>
-                        </div>
-                        <div class="pw-strength-bar"><div class="pw-strength-fill" id="fpPwFill"></div></div>
-                        <p class="pw-hint" id="fpPwHint"></p>
-                    </div>
-                    <div class="modal-form-group">
-                        <label for="fpConfirmPassword">Confirm Password</label>
-                        <input type="password" id="fpConfirmPassword" placeholder="Repeat new password">
-                    </div>
-                    <button class="modal-btn" id="fpResetBtn">Set New Password</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Email Verification Modal (for users who registered but haven't verified) -->
-    <div class="modal-overlay" id="verifyModal">
-        <div class="modal-box">
-            <div class="modal-header" style="background:linear-gradient(135deg,#48bb78 0%,#38a169 100%);">
-                <h2>Verify Your Email</h2>
-                <p id="verifySubtitle">Enter the 6-digit code sent to your email</p>
-            </div>
-            <div class="modal-body">
-                <div class="modal-alert" id="verifyAlert"></div>
-                <p style="font-size:13px;color:#718096;margin-bottom:16px;text-align:center;">
-                    Sent to <strong id="verifyEmailDisplay"></strong>
-                </p>
-                <div class="otp-inputs" id="verifyOtpInputs">
-                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]">
-                </div>
-                <button class="modal-btn" id="verifySubmitBtn" style="margin-top:18px;background:linear-gradient(135deg,#48bb78,#38a169);">Verify Email</button>
-                <div class="resend-row">
-                    Didn't get it? <span class="resend-link" id="verifyResendLink">Resend code</span>
-                    <span id="verifyResendTimer"></span>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script src="js/login.js"></script>
-    <script src="js/forgot_password.js"></script>
-    <script src="js/verify_email.js"></script>
 </body>
 </html>

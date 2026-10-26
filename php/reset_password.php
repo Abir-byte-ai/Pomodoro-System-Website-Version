@@ -1,4 +1,7 @@
 <?php
+ob_start();
+error_reporting(0);
+ini_set('display_errors', '0');
 // ============================================
 // Reset Password API
 // POST: email, newPassword (session must have reset_verified)

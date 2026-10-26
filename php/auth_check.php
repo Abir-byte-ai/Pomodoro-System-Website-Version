@@ -1,19 +1,10 @@
 <?php
-// ============================================
-// Authentication Check
-// Time Management and Pomodoro Tracker
-// ============================================
-
+ob_start();
+error_reporting(0);
+ini_set('display_errors', '0');
 require_once __DIR__ . '/config.php';
 startSession();
-
-// If user is not logged in, redirect to login page
-if (!isset($_SESSION['user_id'])) {
-    header('Location: /login.html');
-    exit();
-}
-
-// Make session user data available
+if (!isset($_SESSION['user_id'])) { header('Location: /login.html'); exit(); }
 $sessionUserId    = $_SESSION['user_id'];
 $sessionUserName  = $_SESSION['user_name']  ?? 'User';
 $sessionUserEmail = $_SESSION['user_email'] ?? '';

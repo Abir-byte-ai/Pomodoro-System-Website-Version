@@ -6,6 +6,7 @@
     <title>Dashboard - Time Management & Pomodoro Tracker</title>
     <link rel="icon" type="image/png" href="pomodorotablogo.png">
     <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/darkmode.css">
 </head>
 <body>
     <!-- Sidebar Navigation -->
@@ -186,22 +187,22 @@
                 <h3>Weekly Overview</h3>
                 <div style="display:flex; gap:8px;">
                     <button class="overview-period-btn active" data-period="weekly"
-                        style="padding:6px 16px; border-radius:8px; border:2px solid #e2e8f0;
+                        style="padding:6px 16px; border-radius:8px; border:2px solid #667eea;
                             background:linear-gradient(135deg,#667eea,#764ba2); color:white;
                             font-weight:600; font-size:13px; cursor:pointer;">
                         Weekly
                     </button>
                     <button class="overview-period-btn" data-period="monthly"
                         style="padding:6px 16px; border-radius:8px; border:2px solid #e2e8f0;
-                            background:white; color:#4a5568;
+                            background:transparent; color:#4a5568;
                             font-weight:600; font-size:13px; cursor:pointer;">
                         Monthly
                     </button>
                 </div>
             </div>
             <div class="card-body">
-                <div style="position:relative; height:280px;">
-                    <canvas id="overviewLineChart"></canvas>
+                <div style="position:relative; height:280px; width:100%;">
+                    <canvas id="overviewLineChart" style="display:block;"></canvas>
                 </div>
             </div>
         </div>
@@ -209,5 +210,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <script src="js/dashboard.js"></script>
+    <script src="js/darkmode.js"></script>
+    <script src="js/profile_button.js"></script>
 </body>
 </html>

@@ -207,24 +207,15 @@ registerForm.addEventListener('submit', async function (e) {
 
         const result = await response.json();
 
-        //if (result.success) {
-        //    if (result.data && result.data.requiresVerification) {
-        //        // Trigger the email verification modal
-        //        showAlert('Account created! Please verify your email.', 'alert-success');
-        //        if (typeof openVerifyModal === 'function') {
-        //            openVerifyModal(result.data.email);
-        //        }
-        //    } else {
-        //        showAlert(result.message, 'alert-success');
-        //        setTimeout(() => { window.location.href = 'login.html'; }, 2000);
-        //    }
-        //} else {
-        //    showAlert(result.message || 'Registration failed. Please try again.', 'alert-error');
-        //    setLoading(false);
-        //}
-
-        showAlert(result.message, 'alert-success');
-        setTimeout(() => { window.location.href = 'login.html'; }, 2000);
+        if (result.success) {
+            showAlert(result.message, 'alert-success');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 2000);
+        } else {
+            showAlert(result.message || 'Registration failed. Please try again.', 'alert-error');
+            setLoading(false);
+        }
 
     } catch (error) {
         console.error('Register error:', error);

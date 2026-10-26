@@ -7,6 +7,7 @@
     <link rel="icon" type="image/png" href="pomodorotablogo.png">
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/report.css">
+    <link rel="stylesheet" href="css/darkmode.css">
 </head>
 <body>
     <!-- Sidebar Navigation -->
@@ -128,8 +129,8 @@
             </div>
             <div class="card-body">
                 <p id="weekRangeLabel" style="color:#718096; font-size:13px; margin-bottom:16px;"></p>
-                <div style="position:relative; height:350px;">
-                    <canvas id="weekBarChart"></canvas>
+                <div style="position:relative; height:350px; width:100%;">
+                    <canvas id="weekBarChart" style="display:block;"></canvas>
                 </div>
             </div>
         </div>
@@ -252,5 +253,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <script src="js/report.js"></script>
+    <script src="js/darkmode.js"></script>
+    <script src="js/profile_button.js"></script>
 </body>
 </html>

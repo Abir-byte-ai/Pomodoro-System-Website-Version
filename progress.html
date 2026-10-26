@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/progress.css">
     <link rel="stylesheet" href="css/tasks.css">
+    <link rel="stylesheet" href="css/darkmode.css">
 </head>
 <body>
     <!-- Sidebar Navigation -->
@@ -135,8 +136,8 @@
 
                 <!-- Pie Chart -->
                 <div class="pie-chart-wrapper">
-                    <div class="pie-canvas-container">
-                        <canvas id="productivityPieChart"></canvas>
+                    <div class="pie-canvas-container" style="position:relative; width:100%; max-width:380px; height:320px; margin:0 auto;">
+                        <canvas id="productivityPieChart" style="display:block;"></canvas>
                         <div class="pie-empty-msg" id="pieEmptyMsg">
                             <span>📊</span>
                             No session data for this period yet.
@@ -364,5 +365,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <script src="js/progress.js"></script>
+    <script src="js/darkmode.js"></script>
+    <script src="js/profile_button.js"></script>
 </body>
 </html>

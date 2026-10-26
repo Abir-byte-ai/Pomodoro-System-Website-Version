@@ -1,4 +1,8 @@
 <?php
+ob_start();
+error_reporting(0);
+ini_set('display_errors', '0');
+
 // ============================================
 // Progress API
 // Time Management and Pomodoro Tracker
@@ -6,22 +10,23 @@
 
 require_once __DIR__ . '/config.php';
 
+$userId = requireAuth();   // session_start BEFORE any header()
 setJsonHeaders();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     sendResponse(false, 'Method not allowed. Use GET.');
 }
 
-$userId = requireAuth();
-$conn   = getConnection();
+$conn = getConnection();
 
 $period  = $_GET['period'] ?? 'weekly';
 $days    = intval($_GET['days'] ?? 7);
-$filter  = $_GET['filter']  ?? 'all';
-$page    = intval($_GET['page'] ?? 1);
+$filter  = $_GET['filter'] ?? 'all';
+$page    = max(1, intval($_GET['page'] ?? 1));
 $perPage = 10;
 $offset  = ($page - 1) * $perPage;
 
+// Date range
 $customStart = $_GET['startDate'] ?? null;
 $customEnd   = $_GET['endDate']   ?? null;
 
@@ -41,55 +46,56 @@ if ($customStart && $customEnd &&
     }
 }
 
-// ---- 1. Summary Stats ----
+// Safe prepare helper — returns empty result on failure instead of crashing
+function safeQuery($conn, $sql, $types = '', ...$params) {
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) return null;
+    if ($types !== '') $stmt->bind_param($types, ...$params);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $stmt->close();
+    return $result;
+}
 
-$statsStmt = $conn->prepare(
+// ---- 1. Summary Stats ----
+$statsRes = safeQuery($conn,
     'SELECT
         COUNT(CASE WHEN type = "work" THEN 1 END) as totalSessions,
         COALESCE(SUM(CASE WHEN type = "work" THEN duration END), 0) as focusMinutes,
         COUNT(DISTINCT DATE(startTime)) as activeDays
      FROM `pomodorosession`
-     WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ?'
-);
-$statsStmt->bind_param('iss', $userId, $dateFrom, $dateTo);
-$statsStmt->execute();
-$stats = $statsStmt->get_result()->fetch_assoc();
-$statsStmt->close();
+     WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ?',
+    'iss', $userId, $dateFrom, $dateTo);
+$stats = $statsRes ? $statsRes->fetch_assoc() : ['totalSessions'=>0,'focusMinutes'=>0,'activeDays'=>0];
 
-$taskStmt = $conn->prepare(
-    'SELECT COUNT(*) as completedTasks
-     FROM `task`
+$taskRes = safeQuery($conn,
+    'SELECT COUNT(*) as completedTasks FROM `task`
      WHERE userID = ? AND status = "completed"
-     AND DATE(completedAt) BETWEEN ? AND ?'
-);
-$taskStmt->bind_param('iss', $userId, $dateFrom, $dateTo);
-$taskStmt->execute();
-$taskStats = $taskStmt->get_result()->fetch_assoc();
-$taskStmt->close();
+     AND DATE(completedAt) BETWEEN ? AND ?',
+    'iss', $userId, $dateFrom, $dateTo);
+$taskStats = $taskRes ? $taskRes->fetch_assoc() : ['completedTasks'=>0];
 
 $activeDays   = max(1, intval($stats['activeDays']));
-$dailyAverage = round($stats['focusMinutes'] / $activeDays);
+$dailyAverage = round(intval($stats['focusMinutes']) / $activeDays);
 
 // ---- 2. Pie Chart Data ----
-
-$pieStmt = $conn->prepare(
-    'SELECT
-        type,
-        COUNT(*) as sessionCount,
-        COALESCE(SUM(duration), 0) as totalMinutes
+$pieRes = safeQuery($conn,
+    'SELECT type,
+            COUNT(*) as sessionCount,
+            COALESCE(SUM(duration), 0) as totalMinutes
      FROM `pomodorosession`
      WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ?
-     GROUP BY type'
-);
-$pieStmt->bind_param('iss', $userId, $dateFrom, $dateTo);
-$pieStmt->execute();
-$pieResult = $pieStmt->get_result();
+     GROUP BY type',
+    'iss', $userId, $dateFrom, $dateTo);
 
 $pieRaw = ['work' => 0, 'shortBreak' => 0, 'longBreak' => 0];
-while ($row = $pieResult->fetch_assoc()) {
-    $pieRaw[$row['type']] = intval($row['totalMinutes']);
+if ($pieRes) {
+    while ($row = $pieRes->fetch_assoc()) {
+        if (isset($pieRaw[$row['type']])) {
+            $pieRaw[$row['type']] = intval($row['totalMinutes']);
+        }
+    }
 }
-$pieStmt->close();
 
 $pieTotal = array_sum($pieRaw);
 $pieData  = [];
@@ -103,15 +109,14 @@ if ($pieTotal > 0) {
     }
 } else {
     $pieData = [
-        ['type' => 'work',       'minutes' => 0, 'percentage' => 0],
-        ['type' => 'shortBreak', 'minutes' => 0, 'percentage' => 0],
-        ['type' => 'longBreak',  'minutes' => 0, 'percentage' => 0],
+        ['type'=>'work',       'minutes'=>0, 'percentage'=>0],
+        ['type'=>'shortBreak', 'minutes'=>0, 'percentage'=>0],
+        ['type'=>'longBreak',  'minutes'=>0, 'percentage'=>0],
     ];
 }
 
 // ---- 3. Line Chart Data ----
-
-$chartStmt = $conn->prepare(
+$chartRes = safeQuery($conn,
     'SELECT
         DATE(startTime) as date,
         COALESCE(SUM(CASE WHEN type = "work" THEN duration END), 0) as focusMinutes,
@@ -119,28 +124,24 @@ $chartStmt = $conn->prepare(
      FROM `pomodorosession`
      WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ?
      GROUP BY DATE(startTime)
-     ORDER BY DATE(startTime) ASC'
-);
-$chartStmt->bind_param('iss', $userId, $dateFrom, $dateTo);
-$chartStmt->execute();
-$chartResult = $chartStmt->get_result();
+     ORDER BY DATE(startTime) ASC',
+    'iss', $userId, $dateFrom, $dateTo);
 
 $chartData = [];
-while ($row = $chartResult->fetch_assoc()) {
-    $chartData[] = $row;
+if ($chartRes) {
+    while ($row = $chartRes->fetch_assoc()) $chartData[] = $row;
 }
-$chartStmt->close();
 
 // ---- 4. Session History ----
-
 if ($filter === 'work') {
-    $typeFilter = 'AND type = "work"';
+    $typeFilter = 'AND ps.type = "work"';
 } elseif ($filter === 'break') {
-    $typeFilter = 'AND type IN ("shortBreak", "longBreak")';
+    $typeFilter = 'AND ps.type IN ("shortBreak", "longBreak")';
 } else {
     $typeFilter = '';
 }
 
+// NOTE: table names lowercase — Linux MySQL is case-sensitive
 $historySQL = "
     SELECT ps.sessionID, ps.duration, ps.type, ps.startTime, ps.endTime,
            t.title as taskTitle
@@ -151,58 +152,43 @@ $historySQL = "
     LIMIT ? OFFSET ?
 ";
 
-$historyStmt = $conn->prepare($historySQL);
-$historyStmt->bind_param('issii', $userId, $dateFrom, $dateTo, $perPage, $offset);
-$historyStmt->execute();
-$historyResult = $historyStmt->get_result();
-
-$sessions = [];
-while ($row = $historyResult->fetch_assoc()) {
-    $sessions[] = $row;
+$historyRes = safeQuery($conn, $historySQL, 'issii', $userId, $dateFrom, $dateTo, $perPage, $offset);
+$sessions   = [];
+if ($historyRes) {
+    while ($row = $historyRes->fetch_assoc()) $sessions[] = $row;
 }
-$historyStmt->close();
 
-$countSQL  = "SELECT COUNT(*) as total FROM `pomodorosession`
-              WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ? {$typeFilter}";
-$countStmt = $conn->prepare($countSQL);
-$countStmt->bind_param('iss', $userId, $dateFrom, $dateTo);
-$countStmt->execute();
-$totalSessions = $countStmt->get_result()->fetch_assoc()['total'];
-$countStmt->close();
+$countSQL = "SELECT COUNT(*) as total FROM `pomodorosession`
+             WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ? {$typeFilter}";
+$countRes      = safeQuery($conn, $countSQL, 'iss', $userId, $dateFrom, $dateTo);
+$totalSessions = $countRes ? intval($countRes->fetch_assoc()['total']) : 0;
 
 // ---- 5. Daily Goals ----
-
 $goalSessions = 10;
 $goalMinutes  = 300;
 $goalTasks    = 5;
+$today        = date('Y-m-d');
 
-$today     = date('Y-m-d');
-$todayStmt = $conn->prepare(
+$todayRes = safeQuery($conn,
     'SELECT
         COUNT(CASE WHEN type = "work" THEN 1 END) as todaySessions,
         COALESCE(SUM(CASE WHEN type = "work" THEN duration END), 0) as todayMinutes
      FROM `pomodorosession`
-     WHERE userID = ? AND DATE(startTime) = ?'
-);
-$todayStmt->bind_param('is', $userId, $today);
-$todayStmt->execute();
-$todayStats = $todayStmt->get_result()->fetch_assoc();
-$todayStmt->close();
+     WHERE userID = ? AND DATE(startTime) = ?',
+    'is', $userId, $today);
+$todayStats = $todayRes ? $todayRes->fetch_assoc() : ['todaySessions'=>0,'todayMinutes'=>0];
 
-$todayTasksStmt = $conn->prepare(
+$todayTaskRes = safeQuery($conn,
     'SELECT COUNT(*) as todayTasks FROM `task`
-     WHERE userID = ? AND status = "completed" AND DATE(completedAt) = ?'
-);
-$todayTasksStmt->bind_param('is', $userId, $today);
-$todayTasksStmt->execute();
-$todayTaskCount = $todayTasksStmt->get_result()->fetch_assoc()['todayTasks'];
-$todayTasksStmt->close();
+     WHERE userID = ? AND status = "completed" AND DATE(completedAt) = ?',
+    'is', $userId, $today);
+$todayTaskCount = $todayTaskRes ? intval($todayTaskRes->fetch_assoc()['todayTasks']) : 0;
 
 $conn->close();
 
 sendResponse(true, 'Progress data fetched successfully.', [
     'dateRange' => ['from' => $dateFrom, 'to' => $dateTo],
-    'summary' => [
+    'summary'   => [
         'totalSessions'  => intval($stats['totalSessions']),
         'focusMinutes'   => intval($stats['focusMinutes']),
         'completedTasks' => intval($taskStats['completedTasks']),
@@ -212,13 +198,13 @@ sendResponse(true, 'Progress data fetched successfully.', [
     'chartData' => $chartData,
     'sessions'  => [
         'list'  => $sessions,
-        'total' => intval($totalSessions),
+        'total' => $totalSessions,
         'page'  => $page,
-        'pages' => ceil($totalSessions / $perPage)
+        'pages' => (int)ceil($totalSessions / $perPage)
     ],
     'goals' => [
         'sessions' => ['target' => $goalSessions, 'current' => intval($todayStats['todaySessions'])],
         'minutes'  => ['target' => $goalMinutes,  'current' => intval($todayStats['todayMinutes'])],
-        'tasks'    => ['target' => $goalTasks,     'current' => intval($todayTaskCount)]
+        'tasks'    => ['target' => $goalTasks,     'current' => $todayTaskCount]
     ]
 ]);

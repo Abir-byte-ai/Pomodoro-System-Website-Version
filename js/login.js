@@ -101,16 +101,10 @@ loginForm.addEventListener('submit', async function (e) {
 
         if (result.success) {
             showAlert(result.message, 'alert-success');
-            setTimeout(() => { window.location.href = 'dashboard.html'; }, 1000);
-        }// else if (result.data && result.data.requiresVerification) {
-            // Account exists but email not verified — open verify modal
-         //   showAlert(result.message, 'alert-error');
-         //   if (typeof openVerifyModal === 'function') {
-         //       setTimeout(() => openVerifyModal(result.data.email), 800);
-         //   }
-         //   setLoading(false);
-        //}
-        else {
+            setTimeout(() => {
+                window.location.href = 'dashboard.html';
+            }, 1000);
+        } else {
             showAlert(result.message || 'Login failed. Please try again.', 'alert-error');
             setLoading(false);
         }

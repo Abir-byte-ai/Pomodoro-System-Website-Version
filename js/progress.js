@@ -29,6 +29,7 @@ async function loadUserInfo() {
             if (nameEl)   nameEl.textContent  = userName;
             if (emailEl)  emailEl.textContent  = userEmail;
             if (avatarEl) avatarEl.textContent = userName.charAt(0).toUpperCase();
+            if (result.data.avatarColor) avatarEl.style.background = result.data.avatarColor;
         } else {
             window.location.href = 'login.html';
         }
@@ -54,9 +55,12 @@ async function loadProgressData(page = 1) {
     try {
         const url      = buildApiUrl(page);
         const response = await fetch(url);
-        const result   = await response.json();
+        const text     = await response.text();
+        let result;
+        try { result = JSON.parse(text); }
+        catch(e) { console.error('[progress.php] HTTP', response.status, '— raw:', text.substring(0,400)); return; }
 
-        if (!result.success) return;
+        if (!result.success) { console.warn('[progress.php] success=false:', result.message); return; }
 
         const { summary, pieData, chartData, sessions, goals } = result.data;
 
@@ -90,6 +94,44 @@ function updateStats(summary) {
         const el = document.getElementById(id);
         if (el) animateCounter(el, val);
     });
+
+    // Fetch previous period to compute real comparison labels
+    const days = getDaysForPeriod(currentPeriod);
+    const prevEnd   = new Date(); prevEnd.setDate(prevEnd.getDate() - days);
+    const prevStart = new Date(prevEnd);  prevStart.setDate(prevStart.getDate() - days + 1);
+    const fmt = d => d.toISOString().split('T')[0];
+
+    fetch(`php/progress.php?startDate=${fmt(prevStart)}&endDate=${fmt(prevEnd)}`)
+        .then(r => r.json())
+        .then(prev => {
+            if (!prev.success) return;
+            const p = prev.data.summary;
+
+            function changeLabel(current, previous, unit = '') {
+                if (previous === 0) return current > 0 ? `New this period` : `No data yet`;
+                const pct  = Math.round(((current - previous) / previous) * 100);
+                const sign = pct >= 0 ? '+' : '';
+                const periodName = currentPeriod === 'daily' ? 'yesterday' : currentPeriod === 'monthly' ? 'last month' : 'last week';
+                return `${sign}${pct}%${unit} from ${periodName}`;
+            }
+
+            function setLabel(id, text, positive) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = text;
+                el.className = 'stat-change ' + (positive ? 'positive' : positive === false ? 'negative' : 'neutral');
+            }
+
+            const sessChange = summary.totalSessions - p.totalSessions;
+            setLabel('sessionChangeLabel', changeLabel(summary.totalSessions, p.totalSessions), sessChange >= 0);
+
+            const taskChange = summary.completedTasks - p.completedTasks;
+            setLabel('taskChangeLabel', changeLabel(summary.completedTasks, p.completedTasks), taskChange >= 0);
+
+            const avgChange = summary.dailyAverage - p.dailyAverage;
+            setLabel('avgChangeLabel', summary.dailyAverage + ' min / day avg', avgChange >= 0 ? true : avgChange < 0 ? false : null);
+        })
+        .catch(() => {}); // silently ignore if prev period fetch fails
 }
 
 // ---- Pie Chart ----
@@ -143,19 +185,22 @@ function renderPieChart(pieData) {
         },
         options: {
             responsive: true,
-            maintainAspectRatio: true,
+            maintainAspectRatio: false,
             plugins: {
                 legend: {
                     position: 'bottom',
                     labels: {
                         padding:   20,
                         font:      { size: 13 },
-                        color:     '#4a5568',
+                        color:     document.documentElement.classList.contains('dark-mode') ? '#e2e8f0' : '#4a5568',
                         usePointStyle: true,
                         pointStyleWidth: 12
                     }
                 },
                 tooltip: {
+                    backgroundColor: document.documentElement.classList.contains('dark-mode') ? 'rgba(26,32,44,0.97)' : 'rgba(45,55,72,0.95)',
+                    titleColor: '#e2e8f0',
+                    bodyColor:  '#cbd5e0',
                     callbacks: {
                         label: function(context) {
                             const mins  = context.raw;
@@ -167,10 +212,7 @@ function renderPieChart(pieData) {
                         }
                     }
                 },
-                // Show percentage inside slices
-                datalabels: {
-                    display: false
-                }
+                datalabels: { display: false }
             }
         }
     });

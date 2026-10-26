@@ -1,4 +1,4 @@
-﻿# Local database credentials
+# Local database credentials
 /php/config.php
 .env
 .env.*
@@ -7,7 +7,7 @@
 *Pswd.txt
 *Password.txt
 
-# Local database dumps; retain the setup schema
+# Local database dumps (keep the setup schema)
 /database/*.sql
 !/database/setup.sql
 

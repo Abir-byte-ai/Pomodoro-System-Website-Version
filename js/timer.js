@@ -1,21 +1,24 @@
 // ============================================
 // Timer Page JavaScript
 // Time Management and Pomodoro Tracker
+// v3: max limits, 30s state save, dark mode
 // ============================================
 
-// Timer state
+// Timer limits
+const LIMITS = { work: 60, shortBreak: 15, longBreak: 30 };
+
 let timerState = {
-    mode:               'work',
-    duration:           25 * 60,
-    remaining:          25 * 60,
-    isRunning:          false,
-    isPaused:           false,
-    intervalId:         null,
-    sessionsCompleted:  0,
-    sessionStartTime:   null
+    mode:              'work',
+    duration:          25 * 60,
+    remaining:         25 * 60,
+    isRunning:         false,
+    isPaused:          false,
+    intervalId:        null,
+    saveIntervalId:    null,
+    sessionsCompleted: 0,
+    sessionStartTime:  null
 };
 
-// DOM elements
 const timerDisplay      = document.getElementById('timerDisplay');
 const timerLabel        = document.getElementById('timerLabel');
 const timerProgress     = document.getElementById('timerProgress');
@@ -26,68 +29,70 @@ const sessionsTodayEl   = document.getElementById('sessionsToday');
 const currentTaskEl     = document.getElementById('currentTask');
 const selectTask        = document.getElementById('selectTask');
 
-// Settings inputs
 const workDurationInput       = document.getElementById('workDuration');
 const shortBreakDurationInput = document.getElementById('shortBreakDuration');
 const longBreakDurationInput  = document.getElementById('longBreakDuration');
 const autoStartBreaks         = document.getElementById('autoStartBreaks');
 const soundEnabledInput       = document.getElementById('soundEnabled');
 
-// SVG circle
+// Enforce max limits on the inputs
+workDurationInput.max       = LIMITS.work;
+shortBreakDurationInput.max = LIMITS.shortBreak;
+longBreakDurationInput.max  = LIMITS.longBreak;
+
+function clampInput(input, max) {
+    input.addEventListener('change', () => {
+        let val = parseInt(input.value) || 1;
+        if (val > max) { val = max; input.value = max; }
+        if (val < 1)   { val = 1;   input.value = 1;   }
+    });
+}
+clampInput(workDurationInput,       LIMITS.work);
+clampInput(shortBreakDurationInput, LIMITS.shortBreak);
+clampInput(longBreakDurationInput,  LIMITS.longBreak);
+
 const circumference = 2 * Math.PI * 160;
 timerProgress.style.strokeDasharray = circumference;
 
-const modeLabels = {
-    'work':        'Focus Time',
-    'short-break': 'Short Break',
-    'long-break':  'Long Break'
-};
+const modeLabels = { 'work': 'Focus Time', 'short-break': 'Short Break', 'long-break': 'Long Break' };
 
-// ---- Load user info into sidebar ----
 async function loadUserInfo() {
     try {
         const response = await fetch('php/get_session.php');
         const result   = await response.json();
         if (result.success) {
-            const { userName, userEmail } = result.data;
+            const { userName, userEmail, avatarColor } = result.data;
             const nameEl   = document.querySelector('.user-name');
             const emailEl  = document.querySelector('.user-email');
             const avatarEl = document.querySelector('.user-avatar');
             if (nameEl)   nameEl.textContent  = userName;
-            if (emailEl)  emailEl.textContent  = userEmail;
-            if (avatarEl) avatarEl.textContent = userName.charAt(0).toUpperCase();
+            if (emailEl)  emailEl.textContent = userEmail;
+            if (avatarEl) {
+                avatarEl.textContent = userName.charAt(0).toUpperCase();
+                if (avatarColor) avatarEl.style.background = avatarColor;
+            }
         } else {
             window.location.href = 'login.html';
         }
-    } catch (err) {
-        console.error('Session error:', err);
-    }
+    } catch (err) { console.error('Session error:', err); }
 }
 
-// ---- Load user's tasks into the dropdown ----
 async function loadTasksDropdown() {
     try {
         const response = await fetch('php/tasks.php?filter=pending');
         const result   = await response.json();
-
         if (result.success && result.data.tasks.length > 0) {
-            const tasks = result.data.tasks;
-
-            // Clear and repopulate options
             selectTask.innerHTML = '<option value="">Select a task...</option>';
-            tasks.forEach(task => {
-                const option = document.createElement('option');
-                option.value       = task.taskID;
+            result.data.tasks.forEach(task => {
+                const option   = document.createElement('option');
+                option.value   = task.taskID;
                 option.textContent = task.title;
                 selectTask.appendChild(option);
             });
         }
-    } catch (error) {
-        console.error('Failed to load tasks:', error);
-    }
+    } catch (error) { console.error('Failed to load tasks:', error); }
 }
 
-// ---- Load today's session count from API ----
 async function loadTodaySessions() {
     try {
         const response = await fetch('php/progress.php?period=daily');
@@ -97,40 +102,59 @@ async function loadTodaySessions() {
             timerState.sessionsCompleted = count;
             if (sessionsTodayEl) sessionsTodayEl.textContent = count;
         }
-    } catch (error) {
-        console.error('Failed to load today sessions:', error);
-    }
+    } catch (error) { console.error('Failed to load today sessions:', error); }
 }
 
-// ---- Timer display update ----
 function updateDisplay() {
     const minutes = Math.floor(timerState.remaining / 60);
     const seconds = timerState.remaining % 60;
-    timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-
-    // Update SVG progress ring
+    timerDisplay.textContent = `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
     const progress = timerState.remaining / timerState.duration;
     timerProgress.style.strokeDashoffset = circumference - (progress * circumference);
-
-    // Update page title so it shows in browser tab
     document.title = `${timerDisplay.textContent} - Pomodoro Timer`;
-
     timerLabel.textContent = modeLabels[timerState.mode];
 }
 
-// ---- Start timer ----
+// 30-second periodic state save
+async function saveTimerState() {
+    if (!timerState.isRunning) return;
+    try {
+        await fetch('php/save_timer_state.php', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({
+                remainingTime: timerState.remaining,
+                duration:      Math.floor(timerState.duration / 60),
+                isRunning:     timerState.isRunning
+            })
+        });
+    } catch (e) { /* silent fail — state save is best-effort */ }
+}
+
+function startPeriodicSave() {
+    if (timerState.saveIntervalId) return;
+    timerState.saveIntervalId = setInterval(saveTimerState, 30000);
+}
+
+function stopPeriodicSave() {
+    if (timerState.saveIntervalId) {
+        clearInterval(timerState.saveIntervalId);
+        timerState.saveIntervalId = null;
+    }
+}
+
 function startTimer() {
     if (timerState.isRunning) return;
-
-    timerState.isRunning      = true;
-    timerState.isPaused       = false;
+    timerState.isRunning        = true;
+    timerState.isPaused         = false;
     timerState.sessionStartTime = timerState.sessionStartTime || new Date().toISOString();
 
     startBtn.style.display = 'none';
     pauseBtn.style.display = 'flex';
-
     document.body.classList.add('timer-running');
     document.body.classList.remove('timer-paused');
+
+    startPeriodicSave();
 
     timerState.intervalId = setInterval(() => {
         if (timerState.remaining > 0) {
@@ -142,51 +166,36 @@ function startTimer() {
     }, 1000);
 }
 
-// ---- Pause timer ----
 function pauseTimer() {
     if (!timerState.isRunning) return;
-
     timerState.isRunning = false;
     timerState.isPaused  = true;
-
     clearInterval(timerState.intervalId);
-
+    stopPeriodicSave();
     startBtn.style.display = 'flex';
     pauseBtn.style.display = 'none';
-
     document.body.classList.remove('timer-running');
     document.body.classList.add('timer-paused');
 }
 
-// ---- Reset timer ----
 function resetTimer() {
     pauseTimer();
-
     timerState.remaining        = timerState.duration;
     timerState.isPaused         = false;
     timerState.sessionStartTime = null;
-
     updateDisplay();
     document.body.classList.remove('timer-running', 'timer-paused');
     document.title = 'Pomodoro Timer - Time Management & Pomodoro Tracker';
 }
 
-// ---- Session complete ----
 async function completeSession() {
     pauseTimer();
-
     if (soundEnabledInput.checked) playNotification();
 
     const endTime   = new Date().toISOString();
     const startTime = timerState.sessionStartTime || endTime;
     const taskId    = selectTask.value ? parseInt(selectTask.value) : null;
-
-    // Map frontend mode to PHP API type
-    const typeMap = {
-        'work':        'work',
-        'short-break': 'shortBreak',
-        'long-break':  'longBreak'
-    };
+    const typeMap   = { 'work': 'work', 'short-break': 'shortBreak', 'long-break': 'longBreak' };
 
     try {
         const response = await fetch('php/timer_save.php', {
@@ -200,23 +209,17 @@ async function completeSession() {
                 endTime
             })
         });
-
         const result = await response.json();
-
         if (result.success && timerState.mode === 'work') {
             timerState.sessionsCompleted = result.data.sessionsToday;
             if (sessionsTodayEl) sessionsTodayEl.textContent = result.data.sessionsToday;
         }
-    } catch (error) {
-        console.error('Failed to save session:', error);
-    }
+    } catch (error) { console.error('Failed to save session:', error); }
 
-    // Reset start time for next session
     timerState.sessionStartTime = null;
 
     if (timerState.mode === 'work') {
         alert('🎉 Pomodoro complete! Time for a break.');
-
         if (autoStartBreaks.checked) {
             const breakMode = timerState.sessionsCompleted % 4 === 0 ? 'long-break' : 'short-break';
             switchMode(breakMode);
@@ -224,58 +227,48 @@ async function completeSession() {
         }
     } else {
         alert('Break over! Ready to focus?');
-
-        if (autoStartBreaks.checked) {
-            switchMode('work');
-            setTimeout(startTimer, 2000);
-        }
+        if (autoStartBreaks.checked) { switchMode('work'); setTimeout(startTimer, 2000); }
     }
 }
 
-// ---- Play notification beep ----
 function playNotification() {
     try {
         const ctx        = new (window.AudioContext || window.webkitAudioContext)();
         const oscillator = ctx.createOscillator();
         const gain       = ctx.createGain();
-
         oscillator.connect(gain);
         gain.connect(ctx.destination);
-
         oscillator.frequency.value = 800;
         oscillator.type            = 'sine';
-
         gain.gain.setValueAtTime(0.3, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.6);
-
         oscillator.start(ctx.currentTime);
         oscillator.stop(ctx.currentTime + 0.6);
-    } catch (e) {
-        console.warn('Audio not available:', e);
-    }
+    } catch (e) { console.warn('Audio not available:', e); }
 }
 
-// ---- Switch timer mode ----
 function switchMode(mode) {
     pauseTimer();
-    timerState.mode           = mode;
+    timerState.mode             = mode;
     timerState.sessionStartTime = null;
-
     let minutes;
-    if (mode === 'work')        minutes = parseInt(workDurationInput.value)       || 25;
-    else if (mode === 'short-break') minutes = parseInt(shortBreakDurationInput.value) || 5;
-    else                             minutes = parseInt(longBreakDurationInput.value)  || 15;
-
+    const maxWork  = LIMITS.work;
+    const maxShort = LIMITS.shortBreak;
+    const maxLong  = LIMITS.longBreak;
+    if (mode === 'work') {
+        minutes = Math.min(parseInt(workDurationInput.value) || 25, maxWork);
+    } else if (mode === 'short-break') {
+        minutes = Math.min(parseInt(shortBreakDurationInput.value) || 5, maxShort);
+    } else {
+        minutes = Math.min(parseInt(longBreakDurationInput.value) || 15, maxLong);
+    }
     timerState.duration  = minutes * 60;
     timerState.remaining = timerState.duration;
     updateDisplay();
-
     document.querySelectorAll('.mode-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
     });
 }
-
-// ---- Event listeners ----
 
 startBtn.addEventListener('click', startTimer);
 pauseBtn.addEventListener('click', pauseTimer);
@@ -285,40 +278,39 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
     btn.addEventListener('click', () => switchMode(btn.dataset.mode));
 });
 
-// Update current task display when selection changes
 selectTask.addEventListener('change', function () {
     const selected = this.options[this.selectedIndex];
-    if (currentTaskEl) {
-        currentTaskEl.textContent = this.value ? selected.text : 'No task selected';
-    }
+    if (currentTaskEl) currentTaskEl.textContent = this.value ? selected.text : 'No task selected';
 });
 
-// Settings changes update timer if not running
 workDurationInput.addEventListener('change', () => {
     if (timerState.mode === 'work' && !timerState.isRunning) {
-        timerState.duration  = parseInt(workDurationInput.value) * 60;
-        timerState.remaining = timerState.duration;
+        const val = Math.min(parseInt(workDurationInput.value) || 25, LIMITS.work);
+        workDurationInput.value  = val;
+        timerState.duration      = val * 60;
+        timerState.remaining     = timerState.duration;
         updateDisplay();
     }
 });
-
 shortBreakDurationInput.addEventListener('change', () => {
     if (timerState.mode === 'short-break' && !timerState.isRunning) {
-        timerState.duration  = parseInt(shortBreakDurationInput.value) * 60;
-        timerState.remaining = timerState.duration;
+        const val = Math.min(parseInt(shortBreakDurationInput.value) || 5, LIMITS.shortBreak);
+        shortBreakDurationInput.value = val;
+        timerState.duration           = val * 60;
+        timerState.remaining          = timerState.duration;
         updateDisplay();
     }
 });
-
 longBreakDurationInput.addEventListener('change', () => {
     if (timerState.mode === 'long-break' && !timerState.isRunning) {
-        timerState.duration  = parseInt(longBreakDurationInput.value) * 60;
-        timerState.remaining = timerState.duration;
+        const val = Math.min(parseInt(longBreakDurationInput.value) || 15, LIMITS.longBreak);
+        longBreakDurationInput.value = val;
+        timerState.duration          = val * 60;
+        timerState.remaining         = timerState.duration;
         updateDisplay();
     }
 });
 
-// Logout
 document.getElementById('logoutBtn')?.addEventListener('click', () => {
     if (timerState.isRunning) {
         if (!confirm('Timer is running. Are you sure you want to logout?')) return;
@@ -326,20 +318,14 @@ document.getElementById('logoutBtn')?.addEventListener('click', () => {
     window.location.href = 'php/logout.php';
 });
 
-// Warn before leaving page if timer is running
 window.addEventListener('beforeunload', (e) => {
-    if (timerState.isRunning) {
-        e.preventDefault();
-        e.returnValue = 'Timer is running. Are you sure you want to leave?';
-    }
+    if (timerState.isRunning) { e.preventDefault(); e.returnValue = 'Timer is running. Are you sure?'; }
 });
 
-// Initialize
 async function initTimer() {
     await loadUserInfo();
     await loadTasksDropdown();
     await loadTodaySessions();
     updateDisplay();
 }
-
 document.addEventListener('DOMContentLoaded', initTimer);

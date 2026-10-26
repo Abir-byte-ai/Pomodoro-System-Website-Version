@@ -1,14 +1,17 @@
 <?php
 // ============================================
-// Report API
+// Report
 // Time Management and Pomodoro Tracker
 // ============================================
+ob_start();
+error_reporting(0);
+ini_set('display_errors', '0');
 
 require_once __DIR__ . '/config.php';
 
+$userId = requireAuth();   // session_start() BEFORE any header()
 setJsonHeaders();
 
-$userId = requireAuth();
 $method = $_SERVER['REQUEST_METHOD'];
 $conn   = getConnection();
 
@@ -31,104 +34,86 @@ if (strtotime($startDate) > strtotime($endDate)) {
     sendResponse(false, 'Start date cannot be after end date.');
 }
 
-// Previous period of same length for comparison
-$periodDays    = (strtotime($endDate) - strtotime($startDate)) / 86400 + 1;
-$prevEndDate   = date('Y-m-d', strtotime($startDate) - 86400);
-$prevStartDate = date('Y-m-d', strtotime($prevEndDate) - ($periodDays - 1) * 86400);
-
-// ---- Current period summary ----
-$summaryStmt = $conn->prepare(
-    'SELECT
-        COUNT(CASE WHEN type = "work" THEN 1 END) as totalSessions,
-        COALESCE(SUM(CASE WHEN type = "work" THEN duration END), 0) as totalMinutes,
-        COUNT(DISTINCT DATE(startTime)) as activeDays
-     FROM `pomodorosession`
-     WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ?'
-);
-$summaryStmt->bind_param('iss', $userId, $startDate, $endDate);
-$summaryStmt->execute();
-$summary = $summaryStmt->get_result()->fetch_assoc();
-$summaryStmt->close();
-
-// Current period tasks
-$taskStmt = $conn->prepare(
-    'SELECT COUNT(*) as completedTasks FROM `task`
-     WHERE userID = ? AND status = "completed"
-     AND DATE(completedAt) BETWEEN ? AND ?'
-);
-$taskStmt->bind_param('iss', $userId, $startDate, $endDate);
-$taskStmt->execute();
-$taskSummary = $taskStmt->get_result()->fetch_assoc();
-$taskStmt->close();
-
-// ---- Previous period summary ----
-$prevStmt = $conn->prepare(
-    'SELECT
-        COUNT(CASE WHEN type = "work" THEN 1 END) as totalSessions,
-        COALESCE(SUM(CASE WHEN type = "work" THEN duration END), 0) as totalMinutes,
-        COUNT(DISTINCT DATE(startTime)) as activeDays
-     FROM `pomodorosession`
-     WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ?'
-);
-$prevStmt->bind_param('iss', $userId, $prevStartDate, $prevEndDate);
-$prevStmt->execute();
-$prevSummary = $prevStmt->get_result()->fetch_assoc();
-$prevStmt->close();
-
-$prevTaskStmt = $conn->prepare(
-    'SELECT COUNT(*) as completedTasks FROM `task`
-     WHERE userID = ? AND status = "completed"
-     AND DATE(completedAt) BETWEEN ? AND ?'
-);
-$prevTaskStmt->bind_param('iss', $userId, $prevStartDate, $prevEndDate);
-$prevTaskStmt->execute();
-$prevTaskSummary = $prevTaskStmt->get_result()->fetch_assoc();
-$prevTaskStmt->close();
-
-// ---- % changes ----
+// ---- Helper ----
 function calcChange($current, $previous) {
     if ($previous == 0) return $current > 0 ? 100 : 0;
     return round((($current - $previous) / $previous) * 100);
 }
 
-$sessionChange = calcChange($summary['totalSessions'],       $prevSummary['totalSessions']);
-$minutesChange = calcChange($summary['totalMinutes'],        $prevSummary['totalMinutes']);
-$taskChange    = calcChange($taskSummary['completedTasks'],  $prevTaskSummary['completedTasks']);
+function safeQuery($conn, $sql, $types, ...$params) {
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) return null;
+    if ($types) $stmt->bind_param($types, ...$params);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $stmt->close();
+    return $result;
+}
 
-$totalDays      = max(1, $periodDays);
-$activeDays     = intval($summary['activeDays']);
-$prodScore      = round(($activeDays / $totalDays) * 100);
-$prevActiveDays = intval($prevSummary['activeDays']);
-$prevProdScore  = round(($prevActiveDays / $totalDays) * 100);
-$scoreChange    = calcChange($prodScore, $prevProdScore);
+// ---- Date ranges ----
+$periodDays    = (strtotime($endDate) - strtotime($startDate)) / 86400 + 1;
+$prevEndDate   = date('Y-m-d', strtotime($startDate) - 86400);
+$prevStartDate = date('Y-m-d', strtotime($prevEndDate) - ($periodDays - 1) * 86400);
 
-// ---- Current week productivity by day ----
+// ---- Current period summary ----
+$summarySQL = 'SELECT
+    COUNT(CASE WHEN type = "work" THEN 1 END) as totalSessions,
+    COALESCE(SUM(CASE WHEN type = "work" THEN duration END), 0) as totalMinutes,
+    COUNT(DISTINCT DATE(startTime)) as activeDays
+ FROM `pomodorosession`
+ WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ?';
+
+$summaryRes = safeQuery($conn, $summarySQL, 'iss', $userId, $startDate, $endDate);
+$summary    = $summaryRes ? $summaryRes->fetch_assoc() : ['totalSessions'=>0,'totalMinutes'=>0,'activeDays'=>0];
+
+$taskRes    = safeQuery($conn,
+    'SELECT COUNT(*) as completedTasks FROM `task`
+     WHERE userID = ? AND status = "completed" AND DATE(completedAt) BETWEEN ? AND ?',
+    'iss', $userId, $startDate, $endDate);
+$taskSummary = $taskRes ? $taskRes->fetch_assoc() : ['completedTasks'=>0];
+
+// ---- Previous period ----
+$prevRes     = safeQuery($conn, $summarySQL, 'iss', $userId, $prevStartDate, $prevEndDate);
+$prevSummary = $prevRes ? $prevRes->fetch_assoc() : ['totalSessions'=>0,'totalMinutes'=>0,'activeDays'=>0];
+
+$prevTaskRes     = safeQuery($conn,
+    'SELECT COUNT(*) as completedTasks FROM `task`
+     WHERE userID = ? AND status = "completed" AND DATE(completedAt) BETWEEN ? AND ?',
+    'iss', $userId, $prevStartDate, $prevEndDate);
+$prevTaskSummary = $prevTaskRes ? $prevTaskRes->fetch_assoc() : ['completedTasks'=>0];
+
+// ---- Changes ----
+$sessionChange = calcChange($summary['totalSessions'], $prevSummary['totalSessions']);
+$minutesChange = calcChange($summary['totalMinutes'],  $prevSummary['totalMinutes']);
+$taskChange    = calcChange($taskSummary['completedTasks'], $prevTaskSummary['completedTasks']);
+
+$totalDays     = max(1, $periodDays);
+$activeDays    = intval($summary['activeDays']);
+$prodScore     = round(($activeDays / $totalDays) * 100);
+$prevProdScore = round((intval($prevSummary['activeDays']) / $totalDays) * 100);
+$scoreChange   = calcChange($prodScore, $prevProdScore);
+
+// ---- Current week chart data ----
 $weekStart = date('Y-m-d', strtotime('monday this week'));
 $weekEnd   = date('Y-m-d', strtotime('sunday this week'));
 
-$weekStmt = $conn->prepare(
-    'SELECT
-        DAYNAME(startTime) as dayName,
-        DAYOFWEEK(startTime) as dayNum,
-        COALESCE(SUM(CASE WHEN type = "work" THEN duration END), 0) as focusMinutes,
-        COUNT(CASE WHEN type = "work" THEN 1 END) as sessions
+$weekRes = safeQuery($conn,
+    'SELECT DAYNAME(startTime) as dayName, DAYOFWEEK(startTime) as dayNum,
+            COALESCE(SUM(CASE WHEN type = "work" THEN duration END), 0) as focusMinutes,
+            COUNT(CASE WHEN type = "work" THEN 1 END) as sessions
      FROM `pomodorosession`
      WHERE userID = ? AND DATE(startTime) BETWEEN ? AND ?
      GROUP BY DAYNAME(startTime), DAYOFWEEK(startTime)
-     ORDER BY DAYOFWEEK(startTime)'
-);
-$weekStmt->bind_param('iss', $userId, $weekStart, $weekEnd);
-$weekStmt->execute();
-$weekResult = $weekStmt->get_result();
+     ORDER BY DAYOFWEEK(startTime)',
+    'iss', $userId, $weekStart, $weekEnd);
 
 $currentWeekData = [];
-while ($row = $weekResult->fetch_assoc()) {
-    $currentWeekData[] = $row;
+if ($weekRes) {
+    while ($row = $weekRes->fetch_assoc()) $currentWeekData[] = $row;
 }
-$weekStmt->close();
 
-// ---- Task performance ----
-$taskPerfStmt = $conn->prepare(
+// ---- Task performance (pomodorosession — lowercase, Linux case-sensitive) ----
+$taskPerfRes = safeQuery($conn,
     'SELECT t.taskID, t.title, t.priority, t.status,
             COUNT(ps.sessionID) as sessions,
             COALESCE(SUM(ps.duration), 0) as totalMinutes
@@ -139,28 +124,26 @@ $taskPerfStmt = $conn->prepare(
      GROUP BY t.taskID, t.title, t.priority, t.status
      HAVING sessions > 0
      ORDER BY totalMinutes DESC
-     LIMIT 10'
-);
-$taskPerfStmt->bind_param('ssi', $startDate, $endDate, $userId);
-$taskPerfStmt->execute();
-$taskPerfResult = $taskPerfStmt->get_result();
+     LIMIT 10',
+    'ssi', $startDate, $endDate, $userId);
 
 $taskPerformance = [];
-while ($row = $taskPerfResult->fetch_assoc()) {
-    $taskPerformance[] = $row;
+if ($taskPerfRes) {
+    while ($row = $taskPerfRes->fetch_assoc()) $taskPerformance[] = $row;
 }
-$taskPerfStmt->close();
 
-// Save report record
+// ---- Save report record ----
 $totalSessions = intval($summary['totalSessions']);
 $totalMinutes  = intval($summary['totalMinutes']);
 $saveStmt = $conn->prepare(
     'INSERT INTO `report` (userID, totalSessions, totalMinutes, reportPeriodStart, reportPeriodEnd)
      VALUES (?, ?, ?, ?, ?)'
 );
-$saveStmt->bind_param('iiiss', $userId, $totalSessions, $totalMinutes, $startDate, $endDate);
-$saveStmt->execute();
-$saveStmt->close();
+if ($saveStmt) {
+    $saveStmt->bind_param('iiiss', $userId, $totalSessions, $totalMinutes, $startDate, $endDate);
+    $saveStmt->execute();
+    $saveStmt->close();
+}
 
 $conn->close();
 

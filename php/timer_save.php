@@ -1,4 +1,7 @@
 <?php
+ob_start();
+error_reporting(0);
+ini_set('display_errors', '0');
 // ============================================
 // Timer Save API
 // Time Management and Pomodoro Tracker
@@ -17,31 +20,45 @@ $userId = requireAuth();
 
 $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
 
+// Get session data
 $taskId    = !empty($input['taskId']) ? intval($input['taskId']) : null;
 $duration  = intval($input['duration'] ?? 25);
-$type      = $input['type'] ?? 'work';
+$type      = $input['type'] ?? 'work'; // work | shortBreak | longBreak
 $startTime = $input['startTime'] ?? null;
-$endTime   = $input['endTime']   ?? date('Y-m-d H:i:s');
+$endTime   = $input['endTime'] ?? date('Y-m-d H:i:s');
 
+// Validate type
 $validTypes = ['work', 'shortBreak', 'longBreak'];
-if (!in_array($type, $validTypes)) $type = 'work';
-if ($duration < 1 || $duration > 120) $duration = 25;
+if (!in_array($type, $validTypes)) {
+    $type = 'work';
+}
 
+// Validate duration
+if ($duration < 1 || $duration > 120) {
+    $duration = 25;
+}
+
+// Calculate startTime if not provided
 if (!$startTime) {
     $startTime = date('Y-m-d H:i:s', strtotime($endTime) - ($duration * 60));
 }
 
 $conn = getConnection();
 
+// If taskId provided, verify it belongs to this user
 if ($taskId) {
     $checkStmt = $conn->prepare('SELECT taskID FROM `task` WHERE taskID = ? AND userID = ?');
     $checkStmt->bind_param('ii', $taskId, $userId);
     $checkStmt->execute();
     $checkStmt->store_result();
-    if ($checkStmt->num_rows === 0) $taskId = null;
+
+    if ($checkStmt->num_rows === 0) {
+        $taskId = null;
+    }
     $checkStmt->close();
 }
 
+// Insert Pomodoro session
 $sessionStmt = $conn->prepare(
     'INSERT INTO `pomodorosession` (taskID, userID, duration, startTime, endTime, type)
      VALUES (?, ?, ?, ?, ?, ?)'
@@ -57,11 +74,11 @@ if (!$sessionStmt->execute()) {
 $sessionId = $conn->insert_id;
 $sessionStmt->close();
 
-$stats = ['sessionsToday' => 0, 'minutesToday' => 0];
-
+// Update ProgressRecord (only for work sessions)
 if ($type === 'work') {
     $today = date('Y-m-d');
 
+    // Check if a progress record exists for today
     $checkProg = $conn->prepare(
         'SELECT recordID, totalMinutes FROM `progressrecord` WHERE userID = ? AND date = ? LIMIT 1'
     );
@@ -71,16 +88,18 @@ if ($type === 'work') {
     $checkProg->close();
 
     if ($progResult->num_rows > 0) {
-        $progRow  = $progResult->fetch_assoc();
+        // Update existing record
+        $progRow = $progResult->fetch_assoc();
         $newTotal = $progRow['totalMinutes'] + $duration;
 
         $updateProg = $conn->prepare(
-            'UPDATE `progressrecord` SET totalMinutes = ?, sessionID = ? WHERE recordID = ?'
+            'UPDATE ProgressRecord SET totalMinutes = ?, sessionID = ? WHERE recordID = ?'
         );
         $updateProg->bind_param('iii', $newTotal, $sessionId, $progRow['recordID']);
         $updateProg->execute();
         $updateProg->close();
     } else {
+        // Insert new progress record
         $insertProg = $conn->prepare(
             'INSERT INTO `progressrecord` (sessionID, userID, date, totalMinutes) VALUES (?, ?, ?, ?)'
         );
@@ -89,6 +108,7 @@ if ($type === 'work') {
         $insertProg->close();
     }
 
+    // Get updated today's stats to return
     $statsStmt = $conn->prepare(
         'SELECT
             COUNT(*) as sessionsToday,
@@ -106,6 +126,6 @@ $conn->close();
 
 sendResponse(true, 'Session saved successfully.', [
     'sessionId'     => $sessionId,
-    'sessionsToday' => intval($stats['sessionsToday']),
-    'minutesToday'  => intval($stats['minutesToday'])
+    'sessionsToday' => $stats['sessionsToday'] ?? 0,
+    'minutesToday'  => $stats['minutesToday'] ?? 0
 ]);

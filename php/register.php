@@ -1,4 +1,7 @@
 <?php
+ob_start();
+error_reporting(0);
+ini_set('display_errors', '0');
 // ============================================
 // Register API
 // Time Management and Pomodoro Tracker
@@ -9,18 +12,25 @@ require_once __DIR__ . '/config.php';
 
 setJsonHeaders();
 
+// Only allow POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     sendResponse(false, 'Method not allowed. Use POST.');
 }
 
+// Get and decode JSON body
 $input = json_decode(file_get_contents('php://input'), true);
+
+// Fallback to $_POST if not JSON
 if (!$input) {
     $input = $_POST;
 }
 
-$name     = trim($input['name']     ?? '');
-$email    = trim($input['email']    ?? '');
+// Get fields
+$name     = trim($input['name'] ?? '');
+$email    = trim($input['email'] ?? '');
 $password = $input['password'] ?? '';
+
+// ---- Validation ----
 
 if (empty($name) || empty($email) || empty($password)) {
     sendResponse(false, 'All fields are required.');
@@ -38,8 +48,11 @@ if (strlen($password) < 6) {
     sendResponse(false, 'Password must be at least 6 characters.');
 }
 
+// ---- Database operations ----
+
 $conn = getConnection();
 
+// Check if email already exists
 $checkStmt = $conn->prepare('SELECT userID FROM `user` WHERE email = ?');
 $checkStmt->bind_param('s', $email);
 $checkStmt->execute();
@@ -53,30 +66,21 @@ if ($checkStmt->num_rows > 0) {
 
 $checkStmt->close();
 
+// Hash the password
 $passwordHash = password_hash($password, PASSWORD_BCRYPT);
 
+// Insert new user
 $insertStmt = $conn->prepare('INSERT INTO `user` (name, email, passwordHash) VALUES (?, ?, ?)');
 $insertStmt->bind_param('sss', $name, $email, $passwordHash);
 
 if ($insertStmt->execute()) {
+    $newUserId = $conn->insert_id;
     $insertStmt->close();
     $conn->close();
 
-    // Store name in session so send_otp.php can address the email correctly
-    // startSession();
-    // $_SESSION['pending_name']  = $name;
-    //$_SESSION['pending_email'] = $email;
-
-    //sendResponse(true, 'Account created! Please check your email for a verification code.', [
-    //    'requiresVerification' => true,
-    //    'email' => $email
-    //]); (below is the alternate version)
-
-    $newUserId = $conn->insert_id;
     sendResponse(true, 'Account created successfully! Redirecting to login...', [
         'userId' => $newUserId
     ]);
-
 } else {
     $insertStmt->close();
     $conn->close();
